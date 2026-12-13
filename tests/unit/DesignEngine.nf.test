@@ -856,4 +856,178 @@ nextflow_function {
             assert cmd.contains("contigmap.inpaint_str=[B90-95]")
         }
     }
+
+    test("PartialCraftEngine.validateParams rejects motifscaff_spec on partialcraft_redesign") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def fails = { Closure c ->
+                try { c(); return false } catch (IllegalArgumentException e) { return true }
+            }
+            assert fails { new PartialCraftEngine([design_mode: "partialcraft_redesign", motifscaff_spec: "A10-50"], true).validateParams() }
+        }
+    }
+
+    test("PartialCraftEngine.validateParams requires motifscaff_spec for partialcraft_motifscaff") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def fails = { Closure c ->
+                try { c(); return false } catch (IllegalArgumentException e) { return true }
+            }
+            assert fails { new PartialCraftEngine([design_mode: "partialcraft_motifscaff"], true).validateParams() }
+            new PartialCraftEngine([design_mode: "partialcraft_motifscaff", motifscaff_spec: "A5-20,10,A45-60"], true).validateParams()
+        }
+    }
+
+    test("PartialCraftEngine.validateParams rejects motifscaff_inpaint_seq and flexible_residues") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def fails = { Closure c ->
+                try { c(); return false } catch (IllegalArgumentException e) { return true }
+            }
+            assert fails { new PartialCraftEngine([design_mode: "partialcraft_motifscaff", motifscaff_spec: "A5-20", motifscaff_inpaint_seq: "A5-10"], true).validateParams() }
+            assert fails { new PartialCraftEngine([design_mode: "partialcraft_redesign", flexible_residues: "A5-10"], true).validateParams() }
+        }
+    }
+
+    test("PartialCraftEngine.resolveMotifscaffSpec converts keep and insert tokens to positions and region_lengths") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def residues = (1..88).toList()
+            def resolved = PartialCraftEngine.resolveMotifscaffSpec("7-10,A10-50,5,A60-88", residues)
+            assert resolved.positions == "10-50,60-88"
+            assert resolved.regionLengths == ["7-10", 5, 0]
+            // residues the spec does not mention are deleted: written as 0, not null
+            assert PartialCraftEngine.resolveMotifscaffSpec("A10-50,A60-88", residues).regionLengths == [0, 0, 0]
+        }
+    }
+
+    test("PartialCraftEngine.resolveMotifscaffSpec leaves regionLengths unset when every region keeps its input length") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def residues = (1..88).toList()
+            def resolved = PartialCraftEngine.resolveMotifscaffSpec("A1-30,9,A40-88", residues)
+            assert resolved.positions == "1-30,40-88"
+            assert resolved.regionLengths == null
+            // keep tokens that touch stay separate segments, with an empty region between them
+            def touching = PartialCraftEngine.resolveMotifscaffSpec("A1-30,A31-60,10", residues)
+            assert touching.positions == "1-30,31-60"
+            assert touching.regionLengths == [0, 0, 10]
+            // an insert can go between residues that are adjacent in the input
+            def inserted = PartialCraftEngine.resolveMotifscaffSpec("A1-30,5,A31-60", residues)
+            assert inserted.positions == "1-30,31-60"
+            assert inserted.regionLengths == [0, 5, 0]
+        }
+    }
+
+    test("PartialCraftEngine.resolveMotifscaffSpec rejects specs PartialCraft cannot build") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def fails = { Closure c ->
+                try { c(); return false } catch (IllegalArgumentException e) { return true }
+            }
+            def residues = (1..88).toList()
+            assert fails { PartialCraftEngine.resolveMotifscaffSpec("A1-30,A25-60", residues) }
+            assert fails { PartialCraftEngine.resolveMotifscaffSpec("A50-88,A1-30", residues) }
+            assert fails { PartialCraftEngine.resolveMotifscaffSpec("B1-30", residues) }
+            assert fails { PartialCraftEngine.resolveMotifscaffSpec("A1-30,5,6,A40-50", residues) }
+            assert fails { PartialCraftEngine.resolveMotifscaffSpec("A1-95", residues) }
+        }
+    }
+
+    test("PartialCraftEngine.validateParams checks motifscaff_spec and the chains against input_pdb") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def fails = { Closure c ->
+                try { c(); return false } catch (IllegalArgumentException e) { return true }
+            }
+            def base = [design_mode: "partialcraft_motifscaff", input_pdb: "${projectDir}/lib/examplebinder.pdb"]
+            new PartialCraftEngine(base + [motifscaff_spec: "A1-30,5,A40-88"], true).validateParams()
+            assert fails { new PartialCraftEngine(base + [motifscaff_spec: "A1-300"], true).validateParams() }
+            // a single-chain input has no target
+            assert fails { new PartialCraftEngine([design_mode: "partialcraft_redesign", input_pdb: "${projectDir}/benchmarkdata/5o45_pd-l1.pdb"], true).validateParams() }
+        }
+    }
+
+    test("PartialCraftEngine picks PartialCraft's 4stage advanced settings file for every mode") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def pick = { String mode -> new PartialCraftEngine([design_mode: mode], true).advancedSettingsRelativePath() }
+            assert pick("partialcraft_motifscaff") == "partial_design_4stage_noMPNN.json"
+            assert pick("partialcraft_redesign") == "partial_design_4stage_noMPNN.json"
+            ["partialcraft_motifscaff", "partialcraft_redesign"].each {
+                assert new File("${projectDir}/lib/bindcraft/settings_advanced/${pick(it)}").isFile()
+            }
+        }
+    }
+
+    test("PartialCraftEngine.validateParams accepts partialcraft_redesign with no motifscaff-only parameter set") {
+        when {
+            function {
+                """
+                input[0] = "[A1-88/0]"
+                """
+            }
+        }
+        then {
+            assert function.success
+            def params = [design_mode: "partialcraft_redesign"]
+            new PartialCraftEngine(params, true).validateParams()
+        }
+    }
 }

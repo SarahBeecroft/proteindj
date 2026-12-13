@@ -16,6 +16,7 @@ ProteinDJ is a Nextflow pipeline for protein design that installs and utilises m
 - Full-Atom MPNN (from https://github.com/richardshuai/fampnn)
 - HyperMPNN (from https://github.com/meilerlab/HyperMPNN)
 - OpenMM (from https://openmm.org/) and PDBFixer (from https://github.com/openmm/pdbfixer)
+- PartialCraft (from https://github.com/HardyLaboratory/PartialCraft)
 - PRODIGY (from https://github.com/haddocking/prodigy)
 - ProteinMPNN-FastRelax (from https://github.com/nrbennet/dl_binder_design)
 - RFdiffusion (from https://github.com/RosettaCommons/RFdiffusion)
@@ -67,7 +68,7 @@ Apptainer will automatically fetch the containers as needed during the Nextflow 
 
 The ProteinDJ consists of four stages:
 
-1. Fold Design - Using RFdiffusion, BindCraft, BoltzGen, or RFD4-Proteina
+1. Fold Design - Using RFdiffusion, BindCraft, PartialCraft, BoltzGen, or RFD4-Proteina
 2. Sequence Design - Using ProteinMPNN or Full-Atom MPNN
 3. Structure Prediction - Using AlphaFold2 Initial Guess, Boltz-2, or both sequentially
 4. Analysis and Reporting - Using a combination of tools including PDBFixer/OpenMM, arpeggia, PRODIGY, and BioPython
@@ -81,6 +82,8 @@ Due to the creative nature of protein design and the complexity of RFdiffusion t
 - **rfd_motifscaff** – inpainting/extension of input monomers, or diffusion of binding motifs in input scaffolds / diffusion of binding motifs in scaffolds
 - **rfd_partialdiff** – partial diffusion of an input monomer or binder
 - **bindcraft_denovo** - hallucination of new binders using BindCraft
+- **partialcraft_motifscaff** – hold chosen residues of an existing binder, and rebuild and resize the rest by partial hallucination with PartialCraft
+- **partialcraft_redesign** – redesign an existing binder by hallucination from its fold with PartialCraft
 - **boltzgen_denovo** – generative design of new binders against a target using BoltzGen
 - **boltzgen_motifscaff** – redesign/rediffusion of an existing binder using BoltzGen
 - **rfd4_denovo** – co-design a binder's sequence and structure with RFD4-Proteina, then refold it with AF2 or Boltz-2
@@ -91,8 +94,8 @@ All the settings and parameters for ProteinDJ can be found in the `nextflow.conf
 
 | Parameter         | Example Value      | Description                                                                                                                                                                                     |
 | ----------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `design_mode`        | `'rfd_denovo'` | Pipeline mode. Choose from 'rfd_denovo', 'rfd_foldcond', 'rfd_motifscaff', 'rfd_partialdiff', 'bindcraft_denovo', 'boltzgen_denovo', 'boltzgen_motifscaff', or 'rfd4_denovo'. |
-| `num_designs` | `8`                | Number of designs to generate using BindCraft, BoltzGen, or RFdiffusion.                                                                                                                                                |
+| `design_mode`        | `'rfd_denovo'` | Pipeline mode. Choose from 'rfd_denovo', 'rfd_foldcond', 'rfd_motifscaff', 'rfd_partialdiff', 'bindcraft_denovo', 'partialcraft_motifscaff', 'partialcraft_redesign', 'boltzgen_denovo', 'boltzgen_motifscaff', or 'rfd4_denovo'. |
+| `num_designs` | `8`                | Number of designs to generate using BindCraft, PartialCraft, BoltzGen, or RFdiffusion.                                                                                                                                                |
 | `seqs_per_design` | `8`                | Number of sequences to generate per design; set to 1 for RFD4.                                                                                                                                         |
 | `out_dir`         | `'./pdj_results'`  | Output directory for results. Existing results in this directory will be overwritten.                                                                                                           |
 
@@ -260,6 +263,8 @@ HyperMPNN - Ertelt, M., Schlegel, P., Beining, M. et al. HyperMPNN-A general str
 iPSAE score scripts - Digital Biotechnology Lab. (2025). Overath, M. D., Rygaard, A., Jacobsen, C. P., Brasas, V., Morell, O., Sormanni, P., & Jenkins, T. P. (2025). Predicting Experimental Success in De Novo Binder Design: A Meta-Analysis of 3,766 Experimentally Characterised Binders. bioRxiv. https://doi.org/10.1101/2025.08.14.670059v1
 
 OpenMM and PDBFixer - Eastman, P., Swails, J., Chodera, J.D. et al. OpenMM 7: Rapid development of high performance algorithms for molecular dynamics. PLOS Comput Biol 13(7), e1005659 (2017). https://doi.org/10.1371/journal.pcbi.1005659
+
+PartialCraft - Silke, B., Silke, D., Lucet, I., Silke, J., Williams, S., Hardy, J.M. Partial and modular design of protein binders with PartialCraft. bioRxiv (2026). https://doi.org/10.64898/2026.12.07.771309. Please also cite BindCraft.
 
 PRODIGY - Xue, L.C., Rodrigues, J.P., Kastritis, P.L., Bonvin, A.M.J.J., Vangone, A. PRODIGY: a web server for predicting the binding affinity of protein-protein complexes. Bioinformatics 32(23), 3676-3678 (2016). https://doi.org/10.1093/bioinformatics/btw514
 ProteinMPNN - Dauparas, J., et al. Robust deep learning–based protein sequence design using ProteinMPNN. Science 378, 49-56 (2022). https://doi.org/10.1126/science.add2187

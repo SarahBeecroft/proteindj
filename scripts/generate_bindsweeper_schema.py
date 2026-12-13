@@ -18,6 +18,8 @@ MODES = [
     "boltzgen_denovo",
     "boltzgen_motifscaff",
     "rfd4_denovo",
+    "partialcraft_motifscaff",
+    "partialcraft_redesign"
 ]
 
 FIELDS_TO_COPY = ["description", "pattern", "enum", "minimum", "maximum"]

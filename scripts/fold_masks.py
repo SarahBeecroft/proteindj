@@ -4,8 +4,9 @@ import re
 import json
 
 # Fold-design JSON keys holding the per-residue sequence-fixed mask (True = fixed, False = designed).
-# Only one is present, depending on the fold design tool (RFdiffusion, BindCraft, BoltzGen).
-INPAINT_SEQ_KEYS = ('rfd_inpaint_seq', 'bc_inpaint_seq', 'bg_inpaint_seq')
+# Only one is present, depending on the fold design tool (RFdiffusion, BindCraft, BoltzGen,
+# PartialCraft).
+INPAINT_SEQ_KEYS = ('rfd_inpaint_seq', 'bc_inpaint_seq', 'bg_inpaint_seq', 'pc_inpaint_seq')
 
 
 def find_fold_json(fold_json_dir, pdb_filename):

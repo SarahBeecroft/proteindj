@@ -58,51 +58,43 @@
         "design_length": {
           "type": "string",
           "description": "Design length. One or two dash separated values for min-max design length e.g. '60', '60-70'. Pipeline will randomly sample different sizes between these values.",
-          "pattern": "^\\d+(-\\d+)?$",
-          "default": null
+          "pattern": "^\\d+(-\\d+)?$"
         },
         "input_pdb": {
           "type": "string",
           "pattern": ".*\\.pdb$",
           "format": "file-path",
-          "description": "Path to an input PDB file. e.g. 'target.pdb'",
-          "default": null
+          "description": "Path to an input PDB file. e.g. 'target.pdb'"
         },
         "hotspot_residues": {
           "type": "string",
           "description": "Specifies hotspot residues for binding. Comma-separated tokens, each a chain-qualified residue e.g. 'A56', a chain-qualified range e.g. 'A115-120', or a bare chain ID meaning the whole chain e.g. 'B'. e.g. 'A56,A115,A123'",
-          "pattern": "^([A-Za-z]+(\\d+(-\\d+)?)?)(,[A-Za-z]+(\\d+(-\\d+)?)?)*$",
-          "default": null
+          "pattern": "^([A-Za-z]+(\\d+(-\\d+)?)?)(,[A-Za-z]+(\\d+(-\\d+)?)?)*$"
         },
         "flexible_residues": {
           "type": "string",
           "description": "Residues whose structure should NOT be conditioned on (BoltzGen structure_groups visibility=0 / RFdiffusion contigmap.inpaint_str / RFD4 coordinate conditioning removed), useful for disordered/flexible regions e.g. loops or IDPs. Comma-separated tokens, each a chain-qualified residue e.g. 'B16', a chain-qualified range e.g. 'B10-13', or a bare chain ID e.g. 'C' meaning the whole chain is flexible. In boltzgen_motifscaff/rfd_motifscaff mode this may also reference chain A residues kept by motifscaff_spec. Used by boltzgen_denovo, boltzgen_motifscaff, rfd_motifscaff, rfd_partialdiff, and binder design with rfd_denovo/rfd_foldcond/rfd4_denovo. In RFD4 the target sequence remains fixed.",
-          "pattern": "^([A-Za-z]+(\\d+(-\\d+)?)?)(,[A-Za-z]+(\\d+(-\\d+)?)?)*$",
-          "default": null
+          "pattern": "^([A-Za-z]+(\\d+(-\\d+)?)?)(,[A-Za-z]+(\\d+(-\\d+)?)?)*$"
         },
         "motifscaff_spec": {
           "type": "string",
-          "description": "Chain A architecture spec: an ordered, comma-separated list of chain-A 'keep' tokens (e.g. 'A10-50' or 'A60') and bare-digit 'insert' tokens (e.g. '10' for an exact count or '7-10' for a sampled range), e.g. '7-10,A1-60,5,A70-100,10' inserts 7-10 residues at the N-terminus, keeps residues A1-60, inserts 5 residues, keeps A70-100, then appends 10 residues at the C-terminus. Any original chain A residue not covered by a keep token is deleted. If null, chain A's architecture (length) is left unchanged. Used by boltzgen_motifscaff and rfd_motifscaff.",
-          "pattern": "^((A\\d+(-\\d+)?)|(\\d+(-\\d+)?))(,((A\\d+(-\\d+)?)|(\\d+(-\\d+)?)))*$",
-          "default": null
+          "description": "Chain A architecture spec: an ordered, comma-separated list of chain-A 'keep' tokens (e.g. 'A10-50' or 'A60') and bare-digit 'insert' tokens (e.g. '10' for an exact count or '7-10' for a sampled range), e.g. '7-10,A1-60,5,A70-100,10' inserts 7-10 residues at the N-terminus, keeps residues A1-60, inserts 5 residues, keeps A70-100, then appends 10 residues at the C-terminus. Any original chain A residue not covered by a keep token is deleted. If null, chain A's architecture (length) is left unchanged. Used by boltzgen_motifscaff and rfd_motifscaff, and by partialcraft_motifscaff (required), where keep tokens must be in input order.",
+          "pattern": "^((A\\d+(-\\d+)?)|(\\d+(-\\d+)?))(,((A\\d+(-\\d+)?)|(\\d+(-\\d+)?)))*$"
         },
         "motifscaff_inpaint_seq": {
           "type": "string",
           "description": "Chain A residues, within those kept by motifscaff_spec, whose sequence is allowed to change while their structure stays fixed/conditioned, comma-separated e.g. 'A10-50,A60'. Used by boltzgen_motifscaff and rfd_motifscaff.",
-          "pattern": "^A(\\d+(-\\d+)?)?(,A(\\d+(-\\d+)?)?)*$",
-          "default": null
+          "pattern": "^A(\\d+(-\\d+)?)?(,A(\\d+(-\\d+)?)?)*$"
         },
         "rfd_motifscaff_length": {
           "type": "string",
           "description": "Length of diffused chain when performing motif scaffolding e.g. 100-120",
-          "pattern": "^\\d+-\\d+$",
-          "default": null
+          "pattern": "^\\d+-\\d+$"
         },
         "rfd_foldcond_scaffold_dir": {
           "type": "string",
           "format": "directory-path",
-          "description": "Path to directory containing scaffold files. e.g. 'binderscaffolds/scaffolds_assorted'",
-          "default": null
+          "description": "Path to directory containing scaffold files. e.g. 'binderscaffolds/scaffolds_assorted'"
         },
         "rfd_foldcond_mask_loops": {
           "type": "boolean",
@@ -111,26 +103,22 @@
         },
         "rfd_partialdiff_timesteps": {
           "type": "integer",
-          "description": "Number of timesteps for partial diffusion. e.g. 20",
-          "default": "null"
+          "description": "Number of timesteps for partial diffusion. e.g. 20"
         },
         "rfd_partialdiff_spec": {
           "type": "string",
           "description": "Chain A partial diffusion spec: an ordered, comma-separated list of chain-A 'keep' tokens (e.g. 'A10-50' or 'A60', left fully fixed) and bare-digit 'diffuse' tokens (fixed counts only, e.g. '59' - no ranges, since partial diffusion cannot change chain A's length), e.g. 'A1-19,59' keeps residues A1-19 and partially diffuses the remaining 59 residues. If null, the whole chain is partially diffused.",
-          "pattern": "^((A\\d+(-\\d+)?)|(\\d+))(,((A\\d+(-\\d+)?)|(\\d+)))*$",
-          "default": null
+          "pattern": "^((A\\d+(-\\d+)?)|(\\d+))(,((A\\d+(-\\d+)?)|(\\d+)))*$"
         },
         "rfd_partialdiff_fixed_seq": {
           "type": "string",
           "description": "Design chain residues whose sequence should be kept fixed during partial diffusion, referencing the design chain only (chain A in binder mode, the sole chain in monomer mode). Comma-separated tokens, each a chain-qualified residue e.g. 'A56' or a chain-qualified range e.g. 'A115-120'. e.g. 'A17-19,A143-145'. If null, the sequence is fully redesignable.",
-          "pattern": "^([A-Za-z]+(\\d+(-\\d+)?)?)(,[A-Za-z]+(\\d+(-\\d+)?)?)*$",
-          "default": null
+          "pattern": "^([A-Za-z]+(\\d+(-\\d+)?)?)(,[A-Za-z]+(\\d+(-\\d+)?)?)*$"
         },
         "bg_not_binding_residues": {
           "type": "string",
           "description": "Target residues the binder should NOT contact. Comma-separated tokens, each a chain-qualified residue e.g. 'A200', a chain-qualified range e.g. 'A210-215', or a bare chain ID e.g. 'B' meaning the whole chain. Optional for boltzgen_denovo and boltzgen_motifscaff binder design modes. e.g. 'A200,A210-215,B'.",
-          "pattern": "^[A-Z](\\d+(-\\d+)?)?(,[A-Z](\\d+(-\\d+)?)?)*$",
-          "default": null
+          "pattern": "^[A-Z](\\d+(-\\d+)?)?(,[A-Z](\\d+(-\\d+)?)?)*$"
         },
         "bg_use_kernels": {
           "type": "string",
@@ -184,49 +172,41 @@
         "ranking_metric": {
           "type": "string",
           "description": "Structure prediction metric to use for ranking designs (e.g., 'af2_pae_interaction', 'boltz_ipSAE_min', 'boltz_iptm'). Must match the prediction method prefix (af2_* for AlphaFold2, boltz_* for Boltz-2). If null, defaults to 'af2_pae_interaction' for AlphaFold2 or 'boltz_ipSAE_min' for Boltz-2.",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "max_designs": {
           "type": "integer",
-          "description": "Maximum number of top-ranked designs to output (null = output all ranked designs)",
-          "default": "null"
+          "description": "Maximum number of top-ranked designs to output (null = output all ranked designs)"
         },
         "max_seqs_per_fold": {
           "type": "integer",
-          "description": "Maximum number of sequences per fold to keep after ranking (e.g. 4, null = no limit). Helps increase fold diversity.",
-          "default": "null"
+          "description": "Maximum number of sequences per fold to keep after ranking (e.g. 4, null = no limit). Helps increase fold diversity."
         },
         "run_fold_only": {
           "type": "boolean",
           "description": "Whether to run fold design only and skip downstream stages (i.e. sequence design, prediction, and analysis)",
-          "hidden": true,
-          "default": false
+          "hidden": true
         },
         "skip_fold": {
           "type": "boolean",
           "description": "Skip Fold Design and run Sequence Design, Structure Prediction, and Analysis only. Must provide 'skip_input_dir' directory below containing PDB and JSON files with metadata. Binder design PDBs must have binder as chain A and target as chain B.",
-          "hidden": true,
-          "default": false
+          "hidden": true
         },
         "skip_fold_seq": {
           "type": "boolean",
           "description": "Skip Fold Design and Sequence Design, and run Structure Prediction and Analysis only. Must provide 'skip_input_dir' directory below containing PDB and JSON files with metadata. Binder design PDBs must have binder as chain A and target as chain B.",
-          "hidden": true,
-          "default": false
+          "hidden": true
         },
         "skip_fold_seq_pred": {
           "type": "boolean",
           "description": "Skip Fold Design, Sequence Design, and Structure Prediction, and run Analysis only. Must provide 'skip_input_dir' directory below containing PDB and JSON files with metadata. Binder design PDBs must have binder as chain A and target as chain B.",
-          "hidden": true,
-          "default": false
+          "hidden": true
         },
         "skip_input_dir": {
           "type": "string",
           "description": "Path to input files when skipping stages e.g. './rfd_results'",
           "format": "directory-path",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "rfd4_models": {
           "type": "string",
@@ -252,8 +232,7 @@
           "type": "string",
           "description": "Input PDB chains to target. Can be one or multiple, in a comma-separated format e.g. 'A,C'. Other chains will be ignored during design.",
           "pattern": "^[A-Z](,[A-Z])*$",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "bc_design_protocol": {
           "type": "string",
@@ -286,16 +265,14 @@
         "bc_fix_interface_residues": {
           "type": "boolean",
           "description": "Whether to preserve/fix the interface residues of the binder designed by BindCraft during the subsequent sequence design stage (Recommended to leave as true).",
-          "hidden": true,
-          "default": true
+          "hidden": true
         },
         "bc_advanced_json": {
           "type": "string",
           "description": "Path to a custom advanced settings json file. Not recommended unless you know what you are doing. Some parameters will be ignored as they apply to BindCraft routines downstream of fold design that are not implemented here e.g. MPNN parameters.",
           "hidden": true,
           "format": "file-path",
-          "pattern": "\\.json$",
-          "default": null
+          "pattern": "\\.json$"
         }
       }
     },
@@ -318,22 +295,19 @@
             "inpaint_seq",
             "inpaint_seq_fold"
           ],
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "rfd_noise_scale": {
           "type": "number",
           "description": "Scale of noise for RFdiffusion translations (C-alpha) and rotations (frames). 1 (default) is recommended for monomer modes to increase diversity. 0-0.5 is recommended for binder modes to increase success rates.",
           "minimum": 0,
           "maximum": 1,
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "rfd_extra_config": {
           "type": "string",
           "description": "Additional configuration parameters to pass to RFdiffusion. e.g. 'contigmap.inpaint_str=[B165-178]'",
-          "hidden": true,
-          "default": null
+          "hidden": true
         }
       }
     },
@@ -358,7 +332,7 @@
         },
         "mpnn_checkpoint_type": {
           "type": "string",
-          "default": "'soluble'",
+          "default": "soluble",
           "enum": [
             "vanilla",
             "soluble",
@@ -369,7 +343,7 @@
         },
         "mpnn_checkpoint_model": {
           "type": "string",
-          "default": "'v_48_020'",
+          "default": "v_48_020",
           "description": "Checkpoint model to use for ProteinMPNN. Indicates noise level used during training for backbone atoms.  Choose from 'v_48_002','v_48_010,'v_48_020','v_48_030'. (default = 'v_48_020', noised with 0.20\u00c5 Gaussian noise)",
           "enum": [
             "v_48_002",
@@ -381,13 +355,13 @@
         },
         "mpnn_backbone_noise": {
           "type": "number",
-          "default": 0.0,
+          "default": 0,
           "description": "Standard deviation of Gaussian noise to add to backbone atoms. 0 = no change to backbone, 0.1-0.3 = allows mild perturbation of backbone.",
           "hidden": true
         },
         "mpnn_relax_max_cycles": {
           "type": "integer",
-          "default": 0,
+          "default": 1,
           "description": "Maximum number of fast relax cycles to run on each sequence. Set to zero to disable."
         },
         "mpnn_relax_seqs_per_cycle": {
@@ -399,8 +373,7 @@
         "mpnn_relax_output": {
           "type": "boolean",
           "description": "Whether to run a relaxation cycle before saving output.",
-          "hidden": true,
-          "default": false
+          "hidden": true
         },
         "mpnn_relax_convergence_rmsd": {
           "type": "number",
@@ -423,8 +396,7 @@
         "mpnn_extra_config": {
           "type": "string",
           "description": "Additional configuration parameters to pass to ProteinMPNN-OpenMMRelax that are not externalised in Nextflow. e.g. '-protein_features=\"full\"'",
-          "hidden": true,
-          "default": null
+          "hidden": true
         }
       }
     },
@@ -461,8 +433,7 @@
         "fampnn_extra_config": {
           "type": "string",
           "description": "Additional configuration parameters to pass to Full-Atom MPNN that are not externalised in Nextflow. e.g. 'timestep_schedule.num_steps=100 seq_only=true'",
-          "hidden": true,
-          "default": null
+          "hidden": true
         }
       }
     },
@@ -476,27 +447,24 @@
           "type": "string",
           "description": "Path to uncropped target PDB file to use in structure prediction e.g. 'benchmarkdata/5o45_pd-l1_uncropped.pdb'",
           "format": "file-path",
-          "pattern": ".*\\.pdb$",
-          "default": null
+          "pattern": ".*\\.pdb$"
         },
         "af2_initial_guess": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "Use an initial-guess of the target chain(s) when performing binder structure prediction. When false, AF2 will not use an initial guess. Default = true",
           "hidden": true
         },
         "af2_extra_config": {
           "type": "string",
           "hidden": true,
-          "description": "Additional configuration parameters to pass to AlphaFold2 Initial-Guess that are not externalised in Nextflow. e.g. '-recycle 3'",
-          "default": null
+          "description": "Additional configuration parameters to pass to AlphaFold2 Initial-Guess that are not externalised in Nextflow. e.g. '-recycle 3'"
         },
         "af2_jax_compilation_cache_dir": {
           "type": "string",
           "hidden": true,
           "format": "directory-path",
-          "description": "Optional existing path for the persistent JAX compilation cache used by AlphaFold2. Relative paths are resolved against the workflow launch directory. The path is bind-mounted into the container. When unset, JAX_COMPILATION_CACHE_DIR is not set.",
-          "default": null
+          "description": "Optional existing path for the persistent JAX compilation cache used by AlphaFold2. Relative paths are resolved against the workflow launch directory. The path is bind-mounted into the container. When unset, JAX_COMPILATION_CACHE_DIR is not set."
         },
         "boltz_recycling_steps": {
           "type": "integer",
@@ -514,7 +482,7 @@
         },
         "boltz_sampling_steps": {
           "type": "integer",
-          "default": 50,
+          "default": 200,
           "description": "The number of sampling steps to use for prediction.",
           "minimum": 1,
           "hidden": true
@@ -540,21 +508,18 @@
         "boltz_template_threshold": {
           "type": "number",
           "description": "Distance threshold in Angstroms that the prediction can deviate from the template e.g. 1. Only applies if boltz_use_templates=true. If null, no distance threshold is applied.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_input_msa": {
           "type": "string",
           "description": "Comma-separated list of one-or-more multiple sequence alignment files (.a3m format) for the input PDB. In binder modes, applied to the non-binder (target) chain(s) (e.g. B, or B+C+... if there are multiple target chains): a single file is applied to all target chains (e.g. an identical-sequence multi-chain target), or multiple files are matched positionally one-per-chain in chain order. In monomer modes, applied to chain A. MSA must match the entire sequence of the chain it is applied to or will be ignored by Boltz for that chain. If null, single-sequence mode is used. e.g. 'lib/pdl1_msa.a3m' or 'lib/chainB_msa.a3m,lib/chainC_msa.a3m'",
           "pattern": "^[^,]+\\.a3m(,[^,]+\\.a3m)*$",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "boltz_extra_config": {
           "type": "string",
           "hidden": true,
-          "description": "Additional configuration parameters to pass to Boltz-2 that are not externalised in Nextflow. e.g. '--msa_pairing_strategy complete'",
-          "default": null
+          "description": "Additional configuration parameters to pass to Boltz-2 that are not externalised in Nextflow. e.g. '--msa_pairing_strategy complete'"
         },
         "boltz_predict_unbound_binder": {
           "type": "boolean",
@@ -573,379 +538,315 @@
         "fold_min_helices": {
           "type": "integer",
           "description": "Minimum number of alpha-helices required. e.g. 3",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "fold_max_helices": {
           "type": "integer",
           "description": "Maximum number of alpha-helices allowed. e.g. 6",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "fold_min_strands": {
           "type": "integer",
           "description": "Minimum number of beta-strands required. e.g. 2",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "fold_max_strands": {
           "type": "integer",
           "description": "Maximum number of beta-strands allowed. e.g. 6",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "fold_min_ss": {
           "type": "integer",
-          "description": "Minimum number of secondary structure elements (\u03b1-helices + \u03b2-strands). e.g. 3",
-          "default": "null"
+          "description": "Minimum number of secondary structure elements (\u03b1-helices + \u03b2-strands). e.g. 3"
         },
         "fold_max_ss": {
           "type": "integer",
           "description": "Maximum number of secondary structure elements (\u03b1-helices + \u03b2-strands). e.g. 8",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "fold_min_rog": {
           "type": "number",
           "description": "Minimum radius of gyration (\u00c5). e.g. 10",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "fold_max_rog": {
           "type": "number",
           "description": "Maximum radius of gyration (\u00c5). e.g. 20",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "mpnn_max_score": {
           "type": "number",
           "description": "Maximum MPNN score (negative log likelihood). A lower score means ProteinMPNN is more confident in the sequence.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "fampnn_max_psce": {
           "type": "number",
           "description": "Max PSCE score for designed side-chains. A lower score means FAMPNN is more confident in the sequence.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_min_iptm": {
           "type": "number",
           "description": "Min predicted interface TM-score (ipTM) between binder and target e.g. 0.8",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_max_pae_interaction": {
           "type": "number",
-          "description": "Max predicted aligned error for interactions e.g. 10",
-          "default": "null"
+          "description": "Max predicted aligned error for interactions e.g. 10"
         },
         "af2_max_pae_overall": {
           "type": "number",
           "description": "Max predicted aligned error for all chains e.g. 10",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_max_pae_binder": {
           "type": "number",
           "description": "Max predicted aligned error for binder e.g. 5",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_max_pae_target": {
           "type": "number",
           "description": "Max predicted aligned error for target e.g. 5",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_min_plddt_overall": {
           "type": "number",
           "description": "Min average pLDDT score for target and binder chains e.g. 90",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_min_plddt_binder": {
           "type": "number",
           "description": "Min pLDDT score required for binder e.g. 85",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_min_plddt_target": {
           "type": "number",
           "description": "Min pLDDT score required for target e.g 90",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_max_rmsd_overall": {
           "type": "number",
           "description": "Max RMSD when all chains are aligned e.g. 2",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "af2_max_rmsd_binder_bndaln": {
           "type": "number",
-          "description": "Max binder RMSD when binder chains are aligned e.g. 1",
-          "default": "null"
+          "description": "Max binder RMSD when binder chains are aligned e.g. 1"
         },
         "af2_max_rmsd_binder_tgtaln": {
           "type": "number",
-          "description": "Max binder RMSD when target chains are aligned e.g. 2",
-          "default": "null"
+          "description": "Max binder RMSD when target chains are aligned e.g. 2"
         },
         "af2_max_rmsd_target": {
           "type": "number",
           "description": "Max target RMSD when target chains are aligned e.g. 2",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_max_rmsd_overall": {
           "type": "number",
-          "description": "Max RMSD between all chains of Boltz-2 prediction and input design. e.g. 2.5",
-          "default": "null"
+          "description": "Max RMSD between all chains of Boltz-2 prediction and input design. e.g. 2.5"
         },
         "boltz_max_rmsd_designed": {
           "type": "number",
           "description": "Max RMSD of the designed residues between Boltz-2 prediction and input design, after aligning the whole monomer. Monomer modes only. e.g. 2",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_max_rmsd_binder": {
           "type": "number",
-          "description": "Max RMSD between binder chains of Boltz-2 prediction and input design. e.g. 1.5",
-          "default": "null"
+          "description": "Max RMSD between binder chains of Boltz-2 prediction and input design. e.g. 1.5"
         },
         "boltz_max_rmsd_target": {
           "type": "number",
           "description": "Max RMSD between target chains of Boltz-2 prediction and input design. e.g. 1",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_conf_score": {
           "type": "number",
           "description": "Minimum confidence score e.g. 0.85",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_ptm": {
           "type": "number",
           "description": "Minimum predicted TM-score e.g. 0.7",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_ptm_binder": {
           "type": "number",
           "description": "Minimum predicted TM-score of binder chain e.g. 0.8",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_ptm_target": {
           "type": "number",
           "description": "Minimum predicted TM-score of target chain e.g. 0.9",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_iptm": {
           "type": "number",
-          "description": "Minimum predicted TM-score of binder-target interface e.g. 0.85",
-          "default": "null"
+          "description": "Minimum predicted TM-score of binder-target interface e.g. 0.85"
         },
         "boltz_min_plddt": {
           "type": "number",
           "description": "Minimum pLDDT score e.g. 0.85",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_plddt_designed": {
           "type": "number",
           "description": "Minimum mean pLDDT score of the designed residues. Monomer modes only. e.g. 0.85",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_iplddt": {
           "type": "number",
           "description": "Minimum pLDDT score of the binder-target interface e.g. 0.8",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_max_pde": {
           "type": "number",
           "description": "Maximum predicted distance error e.g. 10",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_max_ipde": {
           "type": "number",
           "description": "Maximum predicted distance error for the binder-target interface e.g 12",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_ipSAE_min": {
           "type": "number",
           "description": "Minimum value allowed for the minimum interaction Prediction Score from Aligned Errors (ipSAE) of target and binder chains (0 to 1)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_LIS": {
           "type": "number",
           "description": "Minimum Local Interaction Score (LIS)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_pDockQ2_min": {
           "type": "number",
           "description": "Minimum value allowed for the minimum predicted DockQ Score v2 of target and binder chains (0 to 1)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_max_pae_interaction": {
           "type": "number",
           "description": "Maximum predicted aligned error at interaction interfaces (0 to ~30 Angstroms)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_max_unbound_rmsd": {
           "type": "number",
           "description": "Max C-alpha RMSD between the unbound (target-free) binder prediction and the design. Requires boltz_predict_unbound_binder=true.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_unbound_conf_score": {
           "type": "number",
           "description": "Minimum confidence score of the unbound (target-free) binder prediction. Requires boltz_predict_unbound_binder=true.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_unbound_ptm": {
           "type": "number",
           "description": "Minimum pTM score of the unbound (target-free) binder prediction. Requires boltz_predict_unbound_binder=true.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_min_unbound_plddt": {
           "type": "number",
           "description": "Minimum pLDDT score of the unbound (target-free) binder prediction. Requires boltz_predict_unbound_binder=true.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "boltz_max_unbound_pde": {
           "type": "number",
           "description": "Maximum PDE score of the unbound (target-free) binder prediction. Requires boltz_predict_unbound_binder=true.",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_min_helices": {
           "type": "integer",
           "description": "Minimum number of alpha-helices in predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_helices": {
           "type": "integer",
           "description": "Maximum number of alpha-helices in predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_min_strands": {
           "type": "integer",
           "description": "Minimum number of beta-strands in predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_strands": {
           "type": "integer",
           "description": "Maximum number of beta-strands in predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_min_total_ss": {
           "type": "integer",
           "description": "Minimum total secondary structure elements (\u03b1-helices + \u03b2-strands) in predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_total_ss": {
           "type": "integer",
           "description": "Maximum total secondary structure elements (\u03b1-helices + \u03b2-strands) in predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_min_rog": {
           "type": "number",
           "description": "Minimum radius of gyration (\u00c5) of predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_rog": {
           "type": "number",
           "description": "Maximum radius of gyration (\u00c5) of predicted structure",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_min_intface_bsa": {
           "type": "number",
           "description": "Minimum buried surface area (\u00c5\u00b2) at the binding interface",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_min_intface_shpcomp": {
           "type": "number",
           "description": "Minimum shape complementarity of interface (0-1 scale; 1 is optimal)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_min_intface_hbonds": {
           "type": "integer",
           "description": "Minimum number of hydrogen bonds at the interface",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_intface_unsat_hbonds": {
           "type": "integer",
           "description": "Maximum number of buried, unsatisfied hydrogen bonds at the interface",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_intface_deltag": {
           "type": "number",
           "description": "Maximum predicted binding free energy at the interface (PRODIGY IC-NIS model, kcal/mol; more negative is better)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_intface_deltagtobsa": {
           "type": "number",
           "description": "Maximum ratio of delta-G to buried surface area",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "pr_max_surfhphobics": {
           "type": "number",
           "description": "Maximum percentage of hydrophobic residues exposed on the surface",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "seq_min_ext_coef": {
           "type": "number",
           "description": "Minimum extinction coefficient at 280nm (M\u207b\u00b9cm\u207b\u00b9)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "seq_max_ext_coef": {
           "type": "number",
           "description": "Maximum extinction coefficient at 280nm (M\u207b\u00b9cm\u207b\u00b9)",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "seq_min_pi": {
           "type": "number",
           "description": "Minimum isoelectric point (pI) of the sequence",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         },
         "seq_max_pi": {
           "type": "number",
           "description": "Maximum isoelectric point (pI) of the sequence",
-          "hidden": true,
-          "default": "null"
+          "hidden": true
         }
       }
     },
@@ -959,33 +860,29 @@
           "type": "string",
           "format": "directory-path",
           "description": "Path to the RFdiffusion model checkpoints.",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "af2_models": {
           "type": "string",
           "format": "directory-path",
           "description": "Path to the AlphaFold2 databases.",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "boltz_models": {
           "type": "string",
           "format": "directory-path",
           "description": "Path to the Boltz-2 models.",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "gpu_model": {
           "type": "string",
-          "default": null,
+          "default": "A30",
           "description": "GPU model to request, e.g., 'A30'."
         },
         "gpu_queue": {
           "type": "string",
           "description": "GPU queue name or partition (if applicable, e.g. 'gpuq')",
-          "hidden": true,
-          "default": null
+          "hidden": true
         },
         "gpus": {
           "type": "integer",
@@ -1000,13 +897,13 @@
         },
         "cpus_per_gpu": {
           "type": "integer",
-          "default": "null",
+          "default": 8,
           "description": "Number of CPUs requested per GPU",
           "hidden": true
         },
         "memory_gpu": {
           "type": "string",
-          "default": null,
+          "default": "24GB",
           "description": "Memory requested for GPU jobs",
           "hidden": true
         },

@@ -97,6 +97,8 @@ The script tests the following ProteinDJ pipeline profiles:
 - `rfd_foldcond_binder` - Conditional binder folding (RFdiffusion)
 - `rfd_motifscaff_binder` - Binder motif scaffolding (RFdiffusion)
 - `rfd_partialdiff_binder` - Partial diffusion binder design (RFdiffusion)
+- `partialcraft_motifscaff` - Binder motif scaffolding by partial hallucination (PartialCraft)
+- `partialcraft_redesign` - Binder redesign by hallucination (PartialCraft)
 - `boltzgen_denovo_binder` - De novo binder design (BoltzGen)
 - `boltzgen_motifscaff_binder` - Binder motif scaffolding (BoltzGen)
 

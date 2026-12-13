@@ -208,23 +208,25 @@ inventing a new one, to avoid the two lists drifting apart.
 A new tool's params must be threaded through the same places as a new fold-design tool, but note
 one difference: **sequence design params are not split per-mode-schema-file** the way fold design
 params are, because `seq_method` is orthogonal to `design_mode` — `mpnn_*`/`fampnn_*` params
-appear identically in *every* mode's schema/CSV column (see
-[schemas/mode_parameters.csv](../schemas/mode_parameters.csv) rows 40-52, where `mpnn_*`/`fampnn_*`
-appear in every mode column) rather than being mode-specific.
+appear identically in *every* mode's YAML file (see the `mpnn_*`/`fampnn_*` keys in
+[schemas/mode_parameters/](../schemas/mode_parameters), which appear in every mode's
+`other_parameters:` list to keep the main schema's default) rather than being mode-specific.
 
 1. **[nextflow.config](../nextflow.config)** — declare params with defaults + doc comments under a
    `//// <TOOL> ADVANCED PARAMETERS ////` section (see `mpnn_omitAAs`, `mpnn_temperature`, ...,
    `fampnn_psce_threshold`, `fampnn_exclude_cys`, ...). Also add the score-threshold param used by
    `FilterSeq` (`mpnn_max_score`, `fampnn_max_psce` — declared in the Filtering Parameters section,
    see [docs/parameters.md](parameters.md) `## Sequence Filtering Parameters`).
-2. **[schemas/mode_parameters.csv](../schemas/mode_parameters.csv)** — add new rows (not columns —
-   sequence-design tool params apply identically across all mode columns) for every new `x_*` param.
+2. **[schemas/mode_parameters/](../schemas/mode_parameters)** — add the new `x_*` param name to
+   the `other_parameters:` list (or to `overrides:` with a value, if a mode needs its default
+   overridden) in *every* mode's YAML file — sequence-design tool params apply identically across
+   all modes.
 3. **Every `schemas/nextflow_schema_<mode>.json` file** — since `seq_method` applies to all modes,
    a new tool's params need to be added, under their own `<tool>_advanced_parameters` group, to
    *every* per-mode schema file (contrast with a new fold-design tool, which only needs its own new
    `schemas/nextflow_schema_<mode>.json` file). Don't hand-edit these — run
    `./scripts/regenerate_schemas.sh` from the repo root after updating `nextflow_schema.json` and
-   `mode_parameters.csv`; it regenerates every per-mode schema plus bindsweeper's
+   `schemas/mode_parameters/`; it regenerates every per-mode schema plus bindsweeper's
    `binder_schema.json` in one step.
 4. **[docs/parameters.md](parameters.md)** — add a `## <Tool> Advanced Parameters` table (see the
    existing `## ProteinMPNN-OpenMMRelax Advanced Parameters` / `## Full-Atom MPNN (FAMPNN) Advanced
@@ -307,8 +309,9 @@ two templates. Concretely, to add tool `X` (prefix `x_`) as a new `seq_method` v
    - [ ] Add `x_*` params (with default values and doc comments) to [nextflow.config](../nextflow.config)
      under a `//// X ADVANCED PARAMETERS ////` section, plus an `x_max_score`-style threshold param
      in the Filtering Parameters section.
-   - [ ] Add new **rows** (not new columns) to [schemas/mode_parameters.csv](../schemas/mode_parameters.csv)
-     for every new `x_*` param, since sequence design params apply to every mode.
+   - [ ] Add the new `x_*` param name to the `other_parameters:` list in **every** mode's file
+     under [schemas/mode_parameters/](../schemas/mode_parameters), since sequence design params
+     apply to every mode.
    - [ ] Run `./scripts/regenerate_schemas.sh` to add the new params, under an
      `x_advanced_parameters` group, to **every** `schemas/nextflow_schema_<mode>.json` file (there
      is one per `design_mode`, not per `seq_method`).

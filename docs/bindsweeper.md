@@ -141,8 +141,11 @@ results_config:
 3. **`rfd_motifscaff`**: Motif scaffolding binder design (RFdiffusion)
 4. **`rfd_partialdiff`**: Partial diffusion binder design (RFdiffusion)
 5. **`bindcraft_denovo`**: De novo binder design (FreeBindCraft)
-6. **`boltzgen_denovo`**: De novo binder design (BoltzGen)
-7. **`boltzgen_motifscaff`**: Motif scaffolding binder design (BoltzGen)
+6. **`partialcraft_motifscaff`**: Motif scaffolding binder design, starting from an existing binder (PartialCraft)
+7. **`partialcraft_redesign`**: Whole-binder redesign, starting from an existing binder's fold (PartialCraft)
+8. **`boltzgen_denovo`**: De novo binder design (BoltzGen)
+9. **`boltzgen_motifscaff`**: Motif scaffolding binder design (BoltzGen)
+10. **`rfd4_denovo`**: De novo binder sequence/structure co-design (RFD4-Proteina)
 
 ### Parameter Types
 
@@ -324,6 +327,25 @@ sweep_params:
       - null
       - "A56"
       - "A56,A115,A123"
+```
+
+### 6. PartialCraft Motif Scaffolding Sweep
+PartialCraft modes start from an **existing binder** (`input_pdb` with the binder as chain A) rather than diffusing/hallucinating one from scratch, so there's no `design_length` to set. This example sweeps over the interface objective PartialCraft hallucinates against (`pc_loss_objective`) while keeping the `motifscaff_spec` fixed:
+
+```yaml
+mode: partialcraft_motifscaff
+profile: milton
+
+fixed_params:
+  input_pdb: "./lib/examplebinder.pdb"
+  motifscaff_spec: "A1-30,5-10,A50-88"
+
+sweep_params:
+  pc_loss_objective:
+    values:
+      - "iptm"
+      - "ipsae"
+      - "actifptm"
 ```
 
 ## Command Line Options

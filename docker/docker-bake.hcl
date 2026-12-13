@@ -37,6 +37,7 @@ group "default" {
     "fampnn-cuda", "fampnn-rocm",
     "rfd4-cuda", "rfd4-rocm",
     "rfdiffusion-cuda", "rfdiffusion-rocm",
+    "partialcraft-cuda", "partialcraft-rocm",
   ]
 }
 
@@ -54,7 +55,7 @@ target "python_tools" {
 target "gpu" {
   name = "${tool}-${backend}"
   matrix = {
-    tool    = ["bindcraft", "boltz2", "boltzgen", "dl_binder_design", "fampnn", "rfd4", "rfdiffusion"]
+    tool    = ["bindcraft", "boltz2", "boltzgen", "dl_binder_design", "fampnn", "partialcraft", "rfd4", "rfdiffusion"]
     backend = ["cuda", "rocm"]
   }
   dockerfile = "Dockerfile.${tool}.dockerfile"

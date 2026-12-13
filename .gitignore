@@ -29,3 +29,5 @@ bindsweeper/**/.nextflow/**
 *.tar
 
 slurm-*.out
+
+.claude/

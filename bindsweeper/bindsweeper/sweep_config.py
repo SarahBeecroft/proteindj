@@ -54,10 +54,11 @@ class SweepConfig:
         if schema_path and os.path.exists(schema_path):
             validate_params_against_schema(data, schema_path)
         else:
-            # Use binder validator for RFdiffusion, bindcraft, and boltzgen modes as fallback
-            if mode.startswith("rfd_") or mode.startswith("bindcraft_") or mode.startswith("boltzgen_"):
+            # Use binder validator as a fallback for any mode it covers (binder_schema.json
+            # is mode-scoped, so this also catches params invalid for this specific mode).
+            validator = BinderValidator()
+            if mode in validator.get_supported_modes():
                 try:
-                    validator = BinderValidator()
                     validator.validate_config(
                         mode, data.get("sweep_params", {}), data.get("fixed_params", {})
                     )

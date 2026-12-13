@@ -132,6 +132,13 @@ class MetadataConverter:
             'rfd_sampled_mask',
             # BindCraft design fields
             'bc_length','bc_plddt','bc_rmsd_target',
+            'pc_design_mode','pc_length','pc_plddt','pc_ptm','pc_iptm',
+            'pc_pae','pc_ipae','pc_rmsd_target','pc_seed',
+            'pc_motif_segments','pc_motif_residues',
+            'pc_plddt_tier',
+            'pc_iptm_score','pc_ipsae_score','pc_actifptm_score',
+            'pc_n_antihotspotinterfaceresidues','pc_antihotspotinterfacefraction',
+            'pc_clash_rep','pc_tgt_excl','pc_tgt_anch',
             # Fold design secondary structure and RoG
             'fold_helices', 'fold_strands', 'fold_total_ss', 'fold_RoG',
             # MPNN/FAMPNN fields
@@ -157,7 +164,7 @@ class MetadataConverter:
             'pr_intface_hbonds','pr_intface_unsat_hbonds',
             'pr_SAP','pr_SAP_complex','pr_surfhphobics',
             # Sequence at the end for readability, followed by time stats
-            'sequence','rfd_time','bc_time','mpnn_time','af2_time'
+            'sequence','rfd_time','bc_time','pc_time','mpnn_time','af2_time'
         ]
 
         try:
@@ -463,6 +470,11 @@ class BCMetadataConverter(MetadataConverter):
             logging.error(f"Failed to create JSONL file {output_file}: {e}")
             return False
 
+class PCMetadataConverter(BCMetadataConverter):
+    """PartialCraft analysis JSON, passed through like BindCraft's."""
+    pass
+
+
 class BGMetadataConverter(MetadataConverter):
     def _parse_metadata(self, input_file: Path) -> Iterator[Dict[str, Any]]:
         """
@@ -701,8 +713,8 @@ def main():
     parser.add_argument('--input_ext', '-e', 
                         help='Input filename extension. Only applies if using an input directory e.g. ".json"')
     parser.add_argument('--converter', '-c', default="rfd",
-                        choices=['af2','bc','bg','boltz','fampnn','mpnn','rfd'], 
-                        help='Converter to use. e.g. af2, bc, bg, boltz, fampnn, mpnn,rfd')
+                        choices=['af2','bc','bg','boltz','fampnn','mpnn','pc','rfd'], 
+                        help='Converter to use. e.g. af2, bc, bg, boltz, fampnn, mpnn, pc, rfd')
     parser.add_argument('--output_dir', 
                         help='Output directory path')
     parser.add_argument('--output_file', '-o', default='metadata.jsonl', 
@@ -716,6 +728,7 @@ def main():
     converters = {
         "af2": AF2MetadataConverter,
         "bc": BCMetadataConverter,
+        "pc": PCMetadataConverter,
         "bg": BGMetadataConverter,
         "boltz": BoltzMetadataConverter,
         "fampnn": FAMPNNMetadataConverter,
@@ -756,7 +769,7 @@ def main():
             print(f"Failed to create JSONL file at {output_jsonl}")
         
         return
-    if args.converter == 'bc' and args.input_dir:
+    if args.converter in ('bc', 'pc') and args.input_dir:
         input_dir = Path(args.input_dir)
         output_dir = Path(args.output_dir) if args.output_dir else input_dir
         output_dir.mkdir(exist_ok=True, parents=True)

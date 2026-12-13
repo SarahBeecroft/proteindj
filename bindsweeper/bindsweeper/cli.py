@@ -10,6 +10,7 @@ from importlib.metadata import version
 
 import click
 
+from .binder_validator import BinderValidator
 from .profile_generator import write_profiles_to_bindsweeper_config
 from .results_processor import ResultsProcessor
 from .sweep_config import SweepConfig
@@ -190,8 +191,11 @@ def cli(
                 sweep_data = yaml.safe_load(f)
             mode = sweep_data.get("mode", "")
 
-            if mode.startswith("rfd_") or mode.startswith("bindcraft_") or mode.startswith("boltzgen_"):
-                # Use binder schema for RFdiffusion, bindcraft, and boltzgen modes
+            if mode in BinderValidator().get_supported_modes():
+                # Use the (mode-scoped) binder schema for any mode it covers, so an
+                # invalid-for-this-mode param (e.g. an RFdiffusion-only param under
+                # partialcraft_motifscaff) is still caught, rather than falling through to
+                # the unscoped full nextflow schema below.
                 schema_path = os.path.join(os.path.dirname(__file__), "binder_schema.json")
             else:
                 # Use nextflow schema for other modes

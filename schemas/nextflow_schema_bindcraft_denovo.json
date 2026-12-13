@@ -194,16 +194,14 @@
         "bc_fix_interface_residues": {
           "type": "boolean",
           "description": "Whether to preserve/fix the interface residues of the binder designed by BindCraft during the subsequent sequence design stage (Recommended to leave as true).",
-          "hidden": true,
-          "default": true
+          "hidden": true
         },
         "bc_advanced_json": {
           "type": "string",
           "description": "Path to a custom advanced settings json file. Not recommended unless you know what you are doing. Some parameters will be ignored as they apply to BindCraft routines downstream of fold design that are not implemented here e.g. MPNN parameters.",
           "hidden": true,
           "format": "file-path",
-          "pattern": "\\.json$",
-          "default": null
+          "pattern": "\\.json$"
         }
       }
     },

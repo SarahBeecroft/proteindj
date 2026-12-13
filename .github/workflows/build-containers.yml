@@ -66,7 +66,7 @@ jobs:
       # GPU images are large; hosted runners start with little free disk.
       - name: Free disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift /usr/local/share/powershell
           docker image prune --all --force
           df -h /
 
@@ -107,17 +107,22 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       # mksquashfs can exhaust the runner's 15 GiB of RAM on large images.
+      # The swap file and Apptainer's scratch go on /mnt, the runner's second disk, so they
+      # do not use up the space on / that the image tar and the SIF need.
       - name: Add swap
         run: |
-          sudo fallocate -l 16G /swapfile-extra
-          sudo chmod 600 /swapfile-extra
-          sudo mkswap /swapfile-extra
-          sudo swapon /swapfile-extra
+          sudo fallocate -l 16G /mnt/swapfile-extra
+          sudo chmod 600 /mnt/swapfile-extra
+          sudo mkswap /mnt/swapfile-extra
+          sudo swapon /mnt/swapfile-extra
+          sudo mkdir -p /mnt/apptainer-tmp
+          sudo chown "$USER" /mnt/apptainer-tmp
           free -h
+          df -h / /mnt
 
       - name: Convert ${{ matrix.image }} to SIF
         env:
-          APPTAINER_TMPDIR: ${{ runner.temp }}
+          APPTAINER_TMPDIR: /mnt/apptainer-tmp
           APPTAINER_DISABLE_CACHE: "true"
         run: |
           apptainer -v build \

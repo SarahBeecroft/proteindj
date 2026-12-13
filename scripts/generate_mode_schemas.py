@@ -1,47 +1,63 @@
 import argparse
-import csv
 import json
 import copy
 from pathlib import Path
 
-# Sentinel param name marking the row whose <mode>_values cell holds that mode's
-# comma-separated list of required mode-specific parameters (see mode_parameters.csv).
-REQUIRED_MARKER = '__required__'
+import yaml
 
-def parse_csv(csv_file):
+# Sentinel marking a parameter that should be included in a mode's schema but with no
+# default override (i.e. a name listed in that mode's YAML 'other_parameters' list).
+NO_OVERRIDE = object()
+
+
+def parse_mode_parameters(mode_params_dir):
     """
-    Parse the CSV into a dict of {mode: {param: value or None}} plus a dict of
-    {mode: [required_param, ...]} read from the '__required__' sentinel row.
-    Only parameters with a value in the <mode>_values column will override the schema default.
+    Parse the per-mode YAML files in `mode_params_dir` (one file per mode, named
+    `<mode>.yaml`, see schemas/mode_parameters/) into a dict of {mode: {param: value}} plus a
+    dict of {mode: [required_param, ...]} read from each file's `required` list.
+
+    Each file has three top-level keys:
+      required:         list of mode-specific parameter names that must be required for this
+                        mode (drives the `required` list of whichever definition group each
+                        named parameter lives in, e.g. `mode_specific_parameters` for
+                        `input_pdb`).
+      overrides:        mapping of parameter -> value, for parameters whose main-schema
+                        default should be overridden for this mode (a `null` value is a valid
+                        override, forcing the generated default to null).
+      other_parameters: list of parameter names to include in this mode's schema using the
+                        main schema's own default, unchanged.
+    A parameter not listed under either `overrides` or `other_parameters` is excluded from
+    this mode's schema entirely, even if it's present in the main schema.
     """
-    with open(csv_file, newline='', encoding='utf-8-sig') as f:
-        reader = csv.reader(f)
-        headers = next(reader)
-        # Map: mode -> (param_col, value_col)
-        mode_cols = {}
-        for i, h in enumerate(headers):
-            if h.endswith('_parameters'):
-                mode = h.replace('_parameters', '')
-                value_col = i + 1
-                mode_cols[mode] = (i, value_col)
-        param_overrides = {mode: {} for mode in mode_cols}
-        required_params = {mode: [] for mode in mode_cols}
-        for row in reader:
-            for mode, (p_col, v_col) in mode_cols.items():
-                param = row[p_col].strip()
-                value = row[v_col].strip() if v_col < len(row) else ''
-                if not param:
-                    continue
-                if param == REQUIRED_MARKER:
-                    required_params[mode] = [p.strip() for p in value.split(',') if p.strip()]
-                else:
-                    # Only set override if value is non-empty
-                    param_overrides[mode][param] = value if value else None
+    param_overrides = {}
+    required_params = {}
+    for yaml_file in sorted(Path(mode_params_dir).glob('*.yaml')):
+        mode = yaml_file.stem
+        with open(yaml_file, encoding='utf-8') as f:
+            data = yaml.safe_load(f) or {}
+        overrides = data.get('overrides') or {}
+        other_parameters = data.get('other_parameters') or []
+
+        duplicates = set(overrides) & set(other_parameters)
+        if duplicates:
+            raise ValueError(
+                f"{yaml_file}: {sorted(duplicates)} listed in both 'overrides' and "
+                "'other_parameters' -- a parameter must only appear in one."
+            )
+
+        mode_params = {
+            param: (None if value is None else str(value))
+            for param, value in overrides.items()
+        }
+        for param in other_parameters:
+            mode_params[param] = NO_OVERRIDE
+        param_overrides[mode] = mode_params
+        required_params[mode] = list(data.get('required') or [])
     return param_overrides, required_params
 
 def convert_value(value, schema_param):
     """
-    Convert string value from CSV to appropriate type based on schema definition.
+    Convert a string override value to the appropriate type based on schema definition.
     """
     if value is None:
         return None
@@ -69,7 +85,7 @@ def build_mode_schema(main_schema, mode, overrides, required):
     """
     Build a mode-specific schema, applying parameter overrides only where specified.
     `required` is the mode's list of required mode-specific parameter names, from the
-    CSV's '__required__' sentinel row.
+    mode's YAML file's 'required' list.
     """
     schema = copy.deepcopy(main_schema)
     schema['title'] = f"{mode} pipeline parameters"
@@ -85,14 +101,14 @@ def build_mode_schema(main_schema, mode, overrides, required):
             if param in overrides:
                 prop = copy.deepcopy(prop)
                 override_val = overrides[param]
-                if override_val is not None:
+                if override_val is not NO_OVERRIDE:
                     prop['default'] = convert_value(override_val, prop)
                 filtered[param] = prop
         defn['properties'] = filtered
 
         # Required params come from this definition's pre-existing required list (e.g.
-        # essential_parameters) plus the CSV's '__required__' row for this mode, wherever
-        # those mode-specific params now live (e.g. rfdiffusion_advanced_parameters).
+        # essential_parameters) plus the mode's YAML 'required' list, wherever those
+        # mode-specific params now live (e.g. rfdiffusion_advanced_parameters).
         combined_required = set(defn.get('required', [])) | set(required)
         filtered_required = [p for p in filtered if p in combined_required]
         if filtered_required:
@@ -118,12 +134,16 @@ def build_mode_schema(main_schema, mode, overrides, required):
                     "rfd_motifscaff",
                     "rfd_partialdiff"
                 ]
-                # Preserve default if specified in CSV
-                if 'design_mode' in overrides and overrides['design_mode'] is not None:
-                    prop['default'] = convert_value(overrides['design_mode'], prop)
+                # Preserve default if specified in the mode's YAML file
+                override_val = overrides.get('design_mode')
+                if override_val is not None and override_val is not NO_OVERRIDE:
+                    prop['default'] = convert_value(override_val, prop)
             else:
                 # For non-custom modes, set single enum value
-                val = convert_value(overrides.get('design_mode', mode), prop)
+                override_val = overrides.get('design_mode', mode)
+                if override_val is NO_OVERRIDE:
+                    override_val = mode
+                val = convert_value(override_val, prop)
                 prop['enum'] = [val]
                 prop['default'] = val
 
@@ -146,15 +166,17 @@ def build_mode_schema(main_schema, mode, overrides, required):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Generate mode-specific Nextflow schemas from a main schema and a CSV file."
+        description="Generate mode-specific Nextflow schemas from a main schema and per-mode YAML files."
     )
     parser.add_argument(
         "-s", "--schema", type=str, default="nextflow_schema.json",
         help="Path to the main schema JSON file (default: nextflow_schema.json)"
     )
     parser.add_argument(
-        "-c", "--csv", type=str, default="schemas/mode_parameters.csv",
-        help="Path to the CSV file with parameter overrides (default: schemas/mode_parameters.csv)"
+        "-c", "--mode-parameters-dir", dest="mode_parameters_dir", type=str,
+        default="schemas/mode_parameters",
+        help="Path to the directory of per-mode parameter-override YAML files "
+             "(default: schemas/mode_parameters)"
     )
     parser.add_argument(
         "-o", "--output", type=str, default="schemas",
@@ -173,7 +195,7 @@ def main():
     # Load files
     with open(args.schema) as f:
         main_schema = json.load(f)
-    param_overrides, required_params = parse_csv(args.csv)
+    param_overrides, required_params = parse_mode_parameters(args.mode_parameters_dir)
 
     # Filter modes if requested
     modes = args.modes if args.modes else list(param_overrides.keys())
@@ -182,7 +204,7 @@ def main():
 
     for mode in modes:
         if mode not in param_overrides:
-            print(f"Warning: mode '{mode}' not found in CSV, skipping.")
+            print(f"Warning: mode '{mode}' not found in {args.mode_parameters_dir}, skipping.")
             continue
         schema = build_mode_schema(main_schema, mode, param_overrides[mode], required_params.get(mode, []))
         out_file = output_dir / f"nextflow_schema_{mode}.json"

@@ -27,6 +27,14 @@ def test_load_fixed_mask_other_tools_use_sequence_mask(tmp_path):
     assert load_fixed_mask(str(path)) == [True, False, True]
 
 
+def test_load_fixed_mask_reads_partialcraft_mask(tmp_path):
+    # Without pc_inpaint_seq here, a PartialCraft fold gets no mask and prep_boltz_yaml
+    # templates the designed binder as well as the target.
+    path = tmp_path / 'fold_0.json'
+    path.write_text(json.dumps({'pc_inpaint_seq': [False, True, True]}))
+    assert load_fixed_mask(str(path)) == [False, True, True]
+
+
 def test_load_fixed_mask_returns_none_without_mask(tmp_path):
     path = tmp_path / 'fold_0.json'
     path.write_text(json.dumps({'fold_id': 0}))

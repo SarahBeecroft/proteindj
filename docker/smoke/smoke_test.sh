@@ -49,6 +49,13 @@ case "${tool}" in
         python -c "import colabdesign, openmm, freesasa, pdbfixer"
         test -f /opt/BindCraft/bindcraft.py
         ;;
+    partialcraft)
+        check_jax
+        python -c "import colabdesign, nudgempnn, openmm, freesasa, pdbfixer"
+        # The licence claim this image exists to make.
+        ! python -c "import pyrosetta" 2>/dev/null
+        test -f /opt/BindCraft/bindcraft_refactored.py
+        ;;
     dl_binder_design)
         check_torch
         check_jax

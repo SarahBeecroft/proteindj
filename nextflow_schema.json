@@ -68,7 +68,7 @@
                 },
                 "motifscaff_spec": {
                     "type": "string",
-                    "description": "Chain A architecture spec: an ordered, comma-separated list of chain-A 'keep' tokens (e.g. 'A10-50' or 'A60') and bare-digit 'insert' tokens (e.g. '10' for an exact count or '7-10' for a sampled range), e.g. '7-10,A1-60,5,A70-100,10' inserts 7-10 residues at the N-terminus, keeps residues A1-60, inserts 5 residues, keeps A70-100, then appends 10 residues at the C-terminus. Any original chain A residue not covered by a keep token is deleted. If null, chain A's architecture (length) is left unchanged. Used by boltzgen_motifscaff and rfd_motifscaff.",
+                    "description": "Chain A architecture spec: an ordered, comma-separated list of chain-A 'keep' tokens (e.g. 'A10-50' or 'A60') and bare-digit 'insert' tokens (e.g. '10' for an exact count or '7-10' for a sampled range), e.g. '7-10,A1-60,5,A70-100,10' inserts 7-10 residues at the N-terminus, keeps residues A1-60, inserts 5 residues, keeps A70-100, then appends 10 residues at the C-terminus. Any original chain A residue not covered by a keep token is deleted. If null, chain A's architecture (length) is left unchanged. Used by boltzgen_motifscaff and rfd_motifscaff, and by partialcraft_motifscaff (required), where keep tokens must be in input order.",
                     "pattern": "^((A\\d+(-\\d+)?)|(\\d+(-\\d+)?))(,((A\\d+(-\\d+)?)|(\\d+(-\\d+)?)))*$"
                 },
                 "motifscaff_inpaint_seq": {
@@ -205,7 +205,10 @@
                     "description": "Directory containing the RFD4-Proteina config.json and model.safetensors files, populated by scripts/download_models.sh."
                 },
                 "rfd4_triton_cache": {
-                    "type": ["string", "null"],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "format": "directory-path",
                     "description": "Persistent cache shared by RFD4 tasks for cuEquivariance tuning data and compiled Triton kernels. Defaults to $HOME/.cache/proteindj/rfd4. Set to null to store the cache in each task's work directory."
                 },
@@ -268,6 +271,36 @@
                     "hidden": true,
                     "format": "file-path",
                     "pattern": "\\.json$"
+                }
+            }
+        },
+        "partialcraft_advanced_parameters": {
+            "title": "PartialCraft advanced parameters",
+            "description": "Parameters for the PartialCraft fold-design modes.",
+            "type": "object",
+            "properties": {
+                "pc_loss_objective": {
+                    "type": "string",
+                    "enum": [
+                        "iptm",
+                        "ipsae",
+                        "actifptm"
+                    ],
+                    "description": "Interface objective the trajectory is driven on. If null, iptm is used, as in BindCraft. All three are recorded whichever one is driven."
+                },
+                "pc_omit_AAs": {
+                    "type": "string",
+                    "default": "C",
+                    "description": "Amino acids to avoid during design."
+                },
+                "pc_fix_interface_residues": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Hold the interface residues PartialCraft designed through downstream sequence design, in addition to the motif, which is always held."
+                },
+                "pc_advanced_json": {
+                    "type": "string",
+                    "description": "Override the advanced settings JSON handed to PartialCraft. If null, partialcraft_motifscaff uses partial_design_4stage_noMPNN.json and partialcraft_redesign uses partial_binder_design.json from lib/bindcraft/settings_advanced."
                 }
             }
         },
@@ -339,7 +372,7 @@
                 "mpnn_checkpoint_model": {
                     "type": "string",
                     "default": "v_48_020",
-                    "description": "Checkpoint model to use for ProteinMPNN. Indicates noise level used during training for backbone atoms.  Choose from 'v_48_002','v_48_010,'v_48_020','v_48_030'. (default = 'v_48_020', noised with 0.20Å Gaussian noise)",
+                    "description": "Checkpoint model to use for ProteinMPNN. Indicates noise level used during training for backbone atoms.  Choose from 'v_48_002','v_48_010,'v_48_020','v_48_030'. (default = 'v_48_020', noised with 0.20\u00c5 Gaussian noise)",
                     "enum": [
                         "v_48_002",
                         "v_48_010",
@@ -373,7 +406,7 @@
                 "mpnn_relax_convergence_rmsd": {
                     "type": "number",
                     "default": 0.2,
-                    "description": "Design is considered converged if the C-alpha RMSD (Å) between cycles is <= this threshold.",
+                    "description": "Design is considered converged if the C-alpha RMSD (\u00c5) between cycles is <= this threshold.",
                     "hidden": true
                 },
                 "mpnn_relax_convergence_score": {
@@ -552,21 +585,21 @@
                 },
                 "fold_min_ss": {
                     "type": "integer",
-                    "description": "Minimum number of secondary structure elements (α-helices + β-strands). e.g. 3"
+                    "description": "Minimum number of secondary structure elements (\u03b1-helices + \u03b2-strands). e.g. 3"
                 },
                 "fold_max_ss": {
                     "type": "integer",
-                    "description": "Maximum number of secondary structure elements (α-helices + β-strands). e.g. 8",
+                    "description": "Maximum number of secondary structure elements (\u03b1-helices + \u03b2-strands). e.g. 8",
                     "hidden": true
                 },
                 "fold_min_rog": {
                     "type": "number",
-                    "description": "Minimum radius of gyration (Å). e.g. 10",
+                    "description": "Minimum radius of gyration (\u00c5). e.g. 10",
                     "hidden": true
                 },
                 "fold_max_rog": {
                     "type": "number",
-                    "description": "Maximum radius of gyration (Å). e.g. 20",
+                    "description": "Maximum radius of gyration (\u00c5). e.g. 20",
                     "hidden": true
                 },
                 "mpnn_max_score": {
@@ -770,27 +803,27 @@
                 },
                 "pr_min_total_ss": {
                     "type": "integer",
-                    "description": "Minimum total secondary structure elements (α-helices + β-strands) in predicted structure",
+                    "description": "Minimum total secondary structure elements (\u03b1-helices + \u03b2-strands) in predicted structure",
                     "hidden": true
                 },
                 "pr_max_total_ss": {
                     "type": "integer",
-                    "description": "Maximum total secondary structure elements (α-helices + β-strands) in predicted structure",
+                    "description": "Maximum total secondary structure elements (\u03b1-helices + \u03b2-strands) in predicted structure",
                     "hidden": true
                 },
                 "pr_min_rog": {
                     "type": "number",
-                    "description": "Minimum radius of gyration (Å) of predicted structure",
+                    "description": "Minimum radius of gyration (\u00c5) of predicted structure",
                     "hidden": true
                 },
                 "pr_max_rog": {
                     "type": "number",
-                    "description": "Maximum radius of gyration (Å) of predicted structure",
+                    "description": "Maximum radius of gyration (\u00c5) of predicted structure",
                     "hidden": true
                 },
                 "pr_min_intface_bsa": {
                     "type": "number",
-                    "description": "Minimum buried surface area (Å²) at the binding interface",
+                    "description": "Minimum buried surface area (\u00c5\u00b2) at the binding interface",
                     "hidden": true
                 },
                 "pr_min_intface_shpcomp": {
@@ -835,12 +868,12 @@
                 },
                 "seq_min_ext_coef": {
                     "type": "number",
-                    "description": "Minimum extinction coefficient at 280nm (M⁻¹cm⁻¹)",
+                    "description": "Minimum extinction coefficient at 280nm (M\u207b\u00b9cm\u207b\u00b9)",
                     "hidden": true
                 },
                 "seq_max_ext_coef": {
                     "type": "number",
-                    "description": "Maximum extinction coefficient at 280nm (M⁻¹cm⁻¹)",
+                    "description": "Maximum extinction coefficient at 280nm (M\u207b\u00b9cm\u207b\u00b9)",
                     "hidden": true
                 },
                 "seq_min_pi": {
@@ -945,6 +978,9 @@
         },
         {
             "$ref": "#/definitions/bindcraft_advanced_parameters"
+        },
+        {
+            "$ref": "#/definitions/partialcraft_advanced_parameters"
         },
         {
             "$ref": "#/definitions/rfdiffusion_advanced_parameters"

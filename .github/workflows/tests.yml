@@ -16,6 +16,8 @@ on:
       - "tests/**"
       - "benchmarkdata/**"
       - "docker/Dockerfile.python_tools.dockerfile"
+      - "docker/docker-bake.hcl"
+      - "docker/smoke/**"
       - ".github/workflows/tests.yml"
   workflow_dispatch:
 
@@ -26,7 +28,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: read
 
 env:
   # Nextflow 24.10 fails to compile main.nf inside nf-test function tests; keep in line with the version used locally.
@@ -151,17 +152,15 @@ jobs:
       - name: Allow unprivileged user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      # python_tools is the only image the CPU tests use; the key changes whenever its Dockerfile does.
+      # python_tools is the only image the CPU tests use. The tag comes from params.container_version
+      # (nextflow.config), and the SIF is built from the Dockerfile and bake file, so key on all three.
       - name: Cache python_tools image
         uses: actions/cache@v4
         with:
           path: ${{ env.NXF_APPTAINER_CACHEDIR }}
-          key: apptainer-python-tools-${{ hashFiles('docker/Dockerfile.python_tools.dockerfile') }}
+          key: apptainer-python-tools-${{ hashFiles('docker/Dockerfile.python_tools.dockerfile', 'docker/docker-bake.hcl', 'nextflow.config') }}
 
       - name: Run nf-test CPU module tests
-        env:
-          APPTAINER_DOCKER_USERNAME: ${{ github.actor }}
-          APPTAINER_DOCKER_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
         run: make test-nf-cpu PROFILE=ci
 
       - name: Upload logs on failure

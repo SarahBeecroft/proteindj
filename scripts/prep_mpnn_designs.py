@@ -40,10 +40,11 @@ def get_fixed_residues(pdb_path, json_path=None):
             json_data = read_json_file(json_path)
             
             # Look for inpaint_seq array (True means fixed). Only one of these keys will be
-            # present, depending on which fold design tool (RFdiffusion, BindCraft, BoltzGen)
-            # produced this fold.
+            # present, depending on which fold design tool (RFdiffusion, BindCraft, BoltzGen,
+            # PartialCraft) produced this fold.
             inpaint_key = next(
-                (k for k in ('rfd_inpaint_seq', 'bc_inpaint_seq', 'bg_inpaint_seq') if k in json_data),
+                (k for k in ('rfd_inpaint_seq', 'bc_inpaint_seq', 'bg_inpaint_seq', 'pc_inpaint_seq')
+                 if k in json_data),
                 None
             )
             if inpaint_key:
@@ -54,7 +55,7 @@ def get_fixed_residues(pdb_path, json_path=None):
                 fixed_residues = map_inpaint_to_residues(pdb_path, inpaint_array)
                 return fixed_residues
             else:
-                logger.warning(f"No rfd_inpaint_seq/bc_inpaint_seq/bg_inpaint_seq found in JSON")
+                logger.warning(f"No rfd_inpaint_seq/bc_inpaint_seq/bg_inpaint_seq/pc_inpaint_seq found in JSON")
         except Exception as e:
             logger.error(f"Error processing JSON: {e}")
     

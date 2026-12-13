@@ -158,17 +158,17 @@ metric (using `pr_my_metric` as the example, analogous for other prefixes):
    other `pr_*` filter defaults.
 4. **`nextflow_schema.json`**: add a matching property (`"type"`, `"description"`,
    `"hidden": true`) to the same `definitions` block as the other `pr_*` filter params.
-5. **`schemas/mode_parameters.csv`**: add a new row with the param name repeated in every
-   `<mode>_parameters` column the param should appear in (leave the paired `<mode>_values` cell
-   empty to keep the master schema's default; only set a value there to override the default for
-   that specific mode, or to mark it required via the `__required__` sentinel row). ⚠️ **Critical,
-   easy to miss**: `generate_mode_schemas.py::build_mode_schema()` only keeps properties whose name
-   is a key in that mode's CSV column — a property with no row (or a blank cell in a given mode's
-   `_parameters` column) in this CSV is **silently dropped from that mode's generated schema**,
-   including the `custom` mode, even though it's present in the master `nextflow_schema.json`.
+5. **`schemas/mode_parameters/`**: add the param name to the `other_parameters:` list in every
+   `<mode>.yaml` file the param should appear in (this keeps the master schema's default; add it
+   to `overrides:` with a value instead to override the default for that specific mode, or add
+   the param name to that file's `required:` list to mark it required). ⚠️ **Critical, easy to
+   miss**: `generate_mode_schemas.py::build_mode_schema()` only keeps properties whose name is a
+   key in that mode's `overrides:` mapping or `other_parameters:` list — a property missing from
+   both in a mode's YAML file is **silently dropped from that mode's generated schema**, including
+   the `custom` mode, even though it's present in the master `nextflow_schema.json`.
 6. Run `scripts/regenerate_schemas.sh` to regenerate the per-mode
    `schemas/nextflow_schema_<mode>.json` files and bindsweeper's `binder_schema.json` from the
-   updated master schema + CSV.
+   updated master schema + `schemas/mode_parameters/` files.
 7. **Docs**: add rows to [docs/parameters.md](parameters.md) (filter defaults table + filter
    description table) and [docs/metrics.md](metrics.md) (metric description).
 
@@ -202,7 +202,7 @@ metric (using `pr_my_metric` as the example, analogous for other prefixes):
 | Add param to `Utils.formatFilterParams(...)` call | [main.nf](../main.nf) | Only if filterable |
 | Add `..._param = null` default | [nextflow.config](../nextflow.config) | Only if filterable |
 | Add schema property | [nextflow_schema.json](../nextflow_schema.json) | Only if filterable |
-| Add a row for the param | [schemas/mode_parameters.csv](../schemas/mode_parameters.csv) | Only if filterable — otherwise silently dropped from every per-mode schema, including `custom` |
+| Add the param key to each mode's file | [schemas/mode_parameters/](../schemas/mode_parameters) | Only if filterable — otherwise silently dropped from every per-mode schema, including `custom` |
 | Regenerate derived schemas | `scripts/regenerate_schemas.sh` | Only if filterable |
 | Extend `validateranking_metric`/keyword lists | [main.nf](../main.nf) / [scripts/rank_designs.py](../scripts/rank_designs.py) | Only if rankable and not af2_/boltz_ prefixed |
 | Document the metric | [docs/metrics.md](metrics.md) | Always |

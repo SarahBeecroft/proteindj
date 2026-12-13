@@ -98,6 +98,14 @@ class TestProcessFilePair:
         result = process_file_pair(json_path, pdb)
         assert result == "A1-2"
 
+    def test_pc_inpaint_seq_key(self, tmp_path):
+        pdb = tmp_path / "fold_0.pdb"
+        _write_pdb(pdb, [('A', 1), ('A', 2), ('A', 3)])
+        json_path = tmp_path / "fold_0.json"
+        json_path.write_text(json.dumps({'pc_inpaint_seq': [False, True, True]}))
+        result = process_file_pair(json_path, pdb)
+        assert result == "A2-3"
+
     def test_no_inpaint_key_returns_empty(self, tmp_path):
         pdb = tmp_path / "fold_0.pdb"
         _write_pdb(pdb, [('A', 1), ('A', 2)])

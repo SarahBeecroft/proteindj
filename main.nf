@@ -4,6 +4,7 @@ nextflow.enable.dsl = 2
 include { GenerateRFDContigs; GenerateRFDFoldCond; FilterFold ; RunRFD } from './modules/rfdiffusion.nf'
 include { AnalyseBC; PrepBC; RunBC } from './modules/bindcraft.nf'
 include { AnalyseBG; PrepBG; RunBG } from './modules/boltzgen.nf'
+include { AnalysePC; PrepPC; RunPC } from './modules/partialcraft.nf'
 include { PrepRFD4; RunRFD4; AnalyseRFD4; UseRFD4Sequences } from './modules/rfd4.nf'
 include { PrepFAMPNN ; RunFAMPNN } from './modules/fampnn.nf'
 include { FilterSeq; PrepMPNN ; RunMPNN } from './modules/proteinmpnn.nf'
@@ -21,6 +22,7 @@ include { Compress as CompressBoltz } from './modules/compress'
 include { Compress as CompressBoltzUnbound } from './modules/compress'
 include { Compress as CompressBC } from './modules/compress'
 include { Compress as CompressBG } from './modules/compress'
+include { Compress as CompressPC } from './modules/compress'
 include { Compress as CompressRFD4 } from './modules/compress'
 include { MergeUncroppedTarget } from './modules/merge_uncropped_target.nf'
 
@@ -56,7 +58,7 @@ workflow {
 
     def outputDirectory = params.out_dir
 
-    VALID_MODES = ['bindcraft_denovo', 'boltzgen_denovo', 'boltzgen_motifscaff', 'rfd4_denovo', 'rfd_denovo', 'rfd_foldcond', 'rfd_motifscaff', 'rfd_partialdiff']
+    VALID_MODES = ['bindcraft_denovo', 'boltzgen_denovo', 'boltzgen_motifscaff', 'partialcraft_motifscaff', 'partialcraft_redesign', 'rfd4_denovo', 'rfd_denovo', 'rfd_foldcond', 'rfd_motifscaff', 'rfd_partialdiff']
     if (!(params.design_mode in VALID_MODES)) {
         throw new IllegalArgumentException("Invalid design mode: ${params.design_mode}. Must be one of: ${VALID_MODES.join(', ')}")
     }
@@ -72,7 +74,7 @@ workflow {
     // Auto-detect monomer vs binder behavior for RFdiffusion/BoltzGen modes (computed once, used throughout)
     def running_fold_design = !params.skip_fold && !params.skip_fold_seq && !params.skip_fold_seq_pred
     def is_binder_mode
-    if (params.design_mode in ['bindcraft_denovo', 'rfd4_denovo']) {
+    if (params.design_mode in ['bindcraft_denovo', 'partialcraft_motifscaff', 'partialcraft_redesign', 'rfd4_denovo']) {
         is_binder_mode = true
     } else if (running_fold_design) {
         // Fold design will run this invocation - detect from RFdiffusion/BoltzGen input parameters
@@ -140,7 +142,7 @@ workflow {
     println("╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚══════╝╚═╝╚═╝  ╚═══╝╚═════╝  ╚════╝ ")
     println("                   ProteinDJ Protein Design Pipeline                   ")
     println("         Developers: Dylan Silke, Josh Hardy, Julie Iskander,          ")
-    println("         Junqi Pan, Thomas Litfin, David Ladd, Sarah Beecroft          ")
+    println("    Junqi Pan, Thomas Litfin, David Ladd, Sarah Beecroft, Ben Silke    ")
     println("***********************************************************************")
     println("* Pipeline Mode: ${params.design_mode}")
     println("* Number of designs: ${num_designs}")
@@ -196,7 +198,40 @@ workflow {
         engine.validateParams()
         engine.startupMessages().each { log.info(it) }
 
-        if (params.design_mode=="bindcraft_denovo"){
+        if (params.design_mode in ["partialcraft_motifscaff", "partialcraft_redesign"]){
+            // Use PartialCraft for fold design, starting from an existing binder
+
+            def pc_advanced_json
+            if(!params.pc_advanced_json){
+                pc_advanced_json = file("${projectDir}/lib/bindcraft/settings_advanced/${engine.advancedSettingsRelativePath()}")
+                log.info "Selected advanced design settings file: ${pc_advanced_json}\n"
+            } else {
+                pc_advanced_json = file(params.pc_advanced_json)
+            }
+
+            def pc_filters_json = file("${projectDir}/lib/bindcraft/settings_filters/no_filters.json")
+
+            def inputFiles = engine.collectInputFiles().collect { file(it) }
+            inputFiles.each { inputFile ->
+                inputFile.copyTo(inputsDir.resolve(inputFile.name))
+            }
+
+            pc_ch = Channel
+                .fromList((0..<num_batches))
+
+            PrepPC(pc_ch,batch_size,file(params.input_pdb),pc_advanced_json)
+
+            RunPC(PrepPC.out, pc_filters_json, file(params.input_pdb))
+
+            AnalysePC(RunPC.out.pdbs_csvs.flatten().collect(), file(params.input_pdb))
+            AnalysePC.out.pdbs_jsons.set { pc_pdbs_jsons }
+
+            CompressPC("pc", pc_pdbs_jsons.flatten().collect())
+
+            Utils
+                .rebatchTuples(pc_pdbs_jsons, 200)
+                .set { fold_tuples }
+        } else if (params.design_mode=="bindcraft_denovo"){
             // Use Bindcraft for fold design
 
             // Select advanced settings json file    
