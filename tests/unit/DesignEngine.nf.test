@@ -997,7 +997,7 @@ nextflow_function {
         }
     }
 
-    test("PartialCraftEngine picks PartialCraft's advanced settings file for each mode") {
+    test("PartialCraftEngine picks PartialCraft's 4stage advanced settings file for every mode") {
         when {
             function {
                 """
@@ -1009,7 +1009,7 @@ nextflow_function {
             assert function.success
             def pick = { String mode -> new PartialCraftEngine([design_mode: mode], true).advancedSettingsRelativePath() }
             assert pick("partialcraft_motifscaff") == "partial_design_4stage_noMPNN.json"
-            assert pick("partialcraft_redesign") == "partial_binder_design.json"
+            assert pick("partialcraft_redesign") == "partial_design_4stage_noMPNN.json"
             ["partialcraft_motifscaff", "partialcraft_redesign"].each {
                 assert new File("${projectDir}/lib/bindcraft/settings_advanced/${pick(it)}").isFile()
             }

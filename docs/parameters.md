@@ -147,7 +147,7 @@ Advanced parameters to control the behaviour of PartialCraft, used by `partialcr
 | `pc_loss_objective`         | null    | Interface objective the hallucination trajectory is driven on: `'iptm'`, `'ipsae'` or `'actifptm'`. If null, `'iptm'` is used, as in BindCraft. | both |
 | `pc_omit_AAs`               | `'C'`   | Residue types to avoid during sequence design (comma separated list, one letter case-insensitive) e.g. `'C,H'`. | both |
 | `pc_fix_interface_residues` | true    | Whether to hold the interface residues of the binder designed by PartialCraft during the subsequent sequence design stage. The residues kept by `motifscaff_spec` are always held, so this only adds the interface. | both |
-| `pc_advanced_json`          | null    | Path to a custom advanced settings json file. Not recommended unless you know what you are doing. If null, `partialcraft_motifscaff` uses `lib/bindcraft/settings_advanced/partial_design_4stage_noMPNN.json` and `partialcraft_redesign` uses `lib/bindcraft/settings_advanced/partial_binder_design.json`. | both |
+| `pc_advanced_json`          | null    | Path to a custom advanced settings json file. Not recommended unless you know what you are doing. If null, both `partialcraft_motifscaff` and `partialcraft_redesign` use `lib/bindcraft/settings_advanced/partial_design_4stage_noMPNN.json`. | both |
 
 ---
 

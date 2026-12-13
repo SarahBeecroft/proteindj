@@ -166,7 +166,9 @@ process RunPC {
         --advanced ${advanced_json} \
         2>&1 | tee partialcraft_${task.index}.log
 
-    pdb_file=\$(ls designs/Trajectory/Relaxed/*.pdb 2>/dev/null)
+    # `|| true` keeps a no-match glob (ls exits 2) from tripping `set -e` and killing the
+    # task before the all-rejected fallback below runs.
+    pdb_file=\$(ls designs/Trajectory/Relaxed/*.pdb 2>/dev/null) || true
     if [[ -n "\${pdb_file}" ]]; then
         mv designs/trajectory_stats.csv batch_${batch_id}.csv
     else

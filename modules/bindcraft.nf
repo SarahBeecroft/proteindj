@@ -157,8 +157,9 @@ process RunBC {
         2>&1 | tee bindcraft_${task.index}.log
     
     # Rename CSV file if pdb file exists
-    # TODO: Consider the case of 100% rejection and if batch fails completely
-    pdb_file=\$(ls designs/Trajectory/Relaxed/*.pdb 2>/dev/null)
+    # `|| true` keeps a no-match glob (ls exits 2) from tripping `set -e` and killing the
+    # task before the all-rejected fallback below runs.
+    pdb_file=\$(ls designs/Trajectory/Relaxed/*.pdb 2>/dev/null) || true
     if [[ -n "\${pdb_file}" ]]; then
         mv designs/trajectory_stats.csv batch_${batch_id}.csv
     else

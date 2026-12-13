@@ -170,9 +170,9 @@ class PartialCraftEngine extends DesignEngine {
         return inputs
     }
 
-    // PartialCraft's own settings for each mode (from its settings_advanced/partial/): partial hallucination
-    // holds the motif sequence and starts from the input sequence, redesign runs the greedy protocol.
+    // PartialCraft's own settings (from its settings_advanced/partial/): the gradient-based
+    // 4-stage algorithm, used for both partial hallucination and binder redesign.
     String advancedSettingsRelativePath() {
-        return pcDesignMode(params.design_mode) == 'partial' ? 'partial_design_4stage_noMPNN.json' : 'partial_binder_design.json'
+        return 'partial_design_4stage_noMPNN.json'
     }
 }
