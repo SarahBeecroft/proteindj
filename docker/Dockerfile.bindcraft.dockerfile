@@ -2,7 +2,7 @@ ARG GPU_BACKEND=cuda
 ARG ROCM_VERSION=7.0.2
 
 FROM nvidia/cuda:12.8.0-base-ubuntu24.04 AS base-cuda
-FROM rocm/dev-ubuntu-24.04:${ROCM_VERSION} AS base-rocm
+FROM docker.io/rocm/dev-ubuntu-24.04:${ROCM_VERSION} AS base-rocm
 
 # ---- Shared system deps + Miniforge ----
 FROM base-${GPU_BACKEND} AS common
@@ -39,6 +39,23 @@ RUN mamba env create -y -f /tmp/env.yml && mamba clean -afy
 
 # ---- ROCm environment: only rocm-jax 0.6.0 wheels exist for ROCm 7 ----
 FROM common AS build-rocm
+RUN apt-get update --quiet && \
+    apt-get install --no-install-recommends --yes --quiet \
+        rccl-dev \
+        rocsolver-dev \
+        rocblas-dev \
+        rocsparse-dev \
+        rocfft-dev \
+        miopen-hip-dev \
+        hipfft-dev \
+        hipsparse-dev \
+        hipsolver-dev \
+        hiprand-dev \
+        hipblas-dev \
+        hipblaslt-dev \
+        libdw1t64 \
+        hipcub && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 COPY envs/bindcraft-rocm.yml /tmp/env.yml
 RUN mamba env create -y -f /tmp/env.yml && mamba clean -afy
 ENV JAX_PLATFORMS=rocm,cpu \
