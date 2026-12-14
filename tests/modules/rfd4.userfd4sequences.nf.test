@@ -1,0 +1,94 @@
+nextflow_process {
+
+    name "Test Process UseRFD4Sequences"
+    script "modules/rfd4.nf"
+    process "UseRFD4Sequences"
+
+    // AnalyseRFD4 (covered by its own CPU test) converts the real RFD4 fixture in tier_b_binder/rfd4_output
+    // into a fold_*.pdb/json pair in a setup{} block.
+    test("Should pass the RFD4 sequence through with metadata when no limits are set") {
+
+        tag "cpu"
+
+        setup {
+            run("AnalyseRFD4") {
+                script "modules/rfd4.nf"
+                process {
+                    """
+                    input[0] = tuple(
+                        0,
+                        1,
+                        file("${projectDir}/tests/fixtures/tier_b_binder/rfd4_output/inference_samples", checkIfExists: true),
+                        file("${projectDir}/tests/fixtures/tier_b_binder/rfd4_output/target.cif", checkIfExists: true)
+                    )
+                    """
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = AnalyseRFD4.out.pdbs_jsons
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert file(process.out.pdbs[0]).getName() == "fold_0_seq_0.pdb"
+
+            def records = file(process.out[1][0]).readLines()
+                .collect { new groovy.json.JsonSlurper().parseText(it) }
+            assert records.size() == 1
+            assert records[0].description == "fold_0_seq_0"
+            assert records[0].fold_id == 0
+            assert records[0].seq_id == 0
+            assert records[0].seq_length > 0
+            assert records[0].seq_pI > 0
+        }
+
+    }
+
+    // An impossible pI window rejects the design: no PDB is emitted (output is optional) but
+    // the metadata row is still recorded.
+    test("Should drop designs outside the pI limits but still record metadata") {
+
+        tag "cpu"
+
+        setup {
+            run("AnalyseRFD4") {
+                script "modules/rfd4.nf"
+                process {
+                    """
+                    input[0] = tuple(
+                        0,
+                        1,
+                        file("${projectDir}/tests/fixtures/tier_b_binder/rfd4_output/inference_samples", checkIfExists: true),
+                        file("${projectDir}/tests/fixtures/tier_b_binder/rfd4_output/target.cif", checkIfExists: true)
+                    )
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                seq_min_pi = 14.0
+            }
+            process {
+                """
+                input[0] = AnalyseRFD4.out.pdbs_jsons
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.pdbs.isEmpty() || process.out.pdbs[0].isEmpty()
+            assert file(process.out[1][0]).readLines().size() == 1
+        }
+
+    }
+
+}

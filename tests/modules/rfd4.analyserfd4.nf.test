@@ -1,0 +1,56 @@
+nextflow_process {
+
+    name "Test Process AnalyseRFD4"
+    script "modules/rfd4.nf"
+    process "AnalyseRFD4"
+
+    // Real RFD4 output from tier_b_binder/rfd4_output: one generated complex (binder + the
+    // 5o45_pd-l1 target, 115 residues) and the matching target.cif produced by PrepRFD4.
+    // batch_id 2 with designs_per_gpu 3 => first fold id 6.
+    test("Should convert an RFD4 generated CIF to a two-chain fold PDB/JSON pair") {
+
+        tag "cpu"
+
+        when {
+            params {
+                fixtures_dir = "${projectDir}/tests/fixtures/tier_b_binder/rfd4_output"
+            }
+            process {
+                """
+                input[0] = tuple(
+                    2,
+                    3,
+                    file("\${params.fixtures_dir}/inference_samples", checkIfExists: true),
+                    file("\${params.fixtures_dir}/target.cif", checkIfExists: true)
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def pdb = file(process.out.pdbs_jsons[0][0])
+            def json = file(process.out.pdbs_jsons[0][1])
+            assert pdb.getName() == "fold_6.pdb"
+            assert json.getName() == "fold_6.json"
+
+            // Binder is chain A, followed by the unchanged target as chain B
+            def chains = pdb.readLines().findAll { it.startsWith("ATOM") && it[12..15].trim() == "CA" }
+                .groupBy { it[21] }
+            assert chains.keySet() as List == ["A", "B"]
+            assert chains["B"].size() == 115
+
+            def record = new groovy.json.JsonSlurper().parse(json)
+            assert record.fold_id == 6
+            assert record.rfd4_source == "binder_0_generated.cif"
+            assert record.sequence.size() == chains["A"].size()
+            assert record.sequence ==~ /[ACDEFGHIKLMNPQRSTVWY]+/
+
+            def metadata = file(process.out[1][0])
+            assert metadata.readLines().size() == 1
+        }
+
+    }
+
+}
