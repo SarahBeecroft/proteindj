@@ -32,16 +32,19 @@ RUN apt-get update --quiet && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv && \
-    pip install uv && \
+    pip install uv==0.13.13 && \
     uv pip install \
-        arpeggia \
-        biopython \
-        matplotlib \
-        pandas \
-        pdbfixer \
-        prodigy-prot \
-        pyfaspr \
-        pyyaml && \
-    uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+        arpeggia==0.10.2 \
+        biopython==1.88 \
+        matplotlib==3.11.2 \
+        pandas==3.1.2 \
+        pdbfixer==1.12.0 \
+        prodigy-prot==2.5.1 \
+        pyfaspr==0.3.1 \
+        pyyaml==6.0.4 && \
+    uv pip install \
+        torch==2.15.0 \
+        torchvision==0.29.2 \
+        --index-url https://download.pytorch.org/whl/cpu
 
 COPY smoke/ /opt/smoke/
