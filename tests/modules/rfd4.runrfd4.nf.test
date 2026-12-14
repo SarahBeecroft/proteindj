@@ -1,0 +1,59 @@
+nextflow_process {
+
+    name "Test Process RunRFD4"
+    script "modules/rfd4.nf"
+    process "RunRFD4"
+
+    // GPU process - RFD4 binder backbone generation. No static input fixture exists for
+    // RunRFD4, so PrepRFD4 (covered by its own CPU test) generates a real binder.json/target.cif
+    // pair in a setup{} block. designs_per_gpu is kept at 1 to bound runtime.
+    test("Should generate a binder design CIF against a target") {
+
+        tag "gpu"
+
+        setup {
+            run("PrepRFD4") {
+                script "modules/rfd4.nf"
+                process {
+                    """
+                    input[0] = file("${projectDir}/benchmarkdata/5o45_pd-l1.pdb", checkIfExists: true)
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                // Also applied to the PrepRFD4 setup run: a params block in `when` replaces the setup's.
+                design_length = "50-60"
+                hotspot_residues = "A56,A115"
+                // main.nf creates the persistent kernel cache dir; null uses a task-local cache instead.
+                rfd4_triton_cache = null
+            }
+            process {
+                """
+                input[0] = PrepRFD4.out.map { spec, target -> tuple(0, 1, spec, target) }
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def logFiles = process.out[1]
+            assert logFiles.size() == 1
+            assert file(logFiles[0]).getName() == "rfd4_0.log"
+
+            def (batchId, designsPerGpu, samplesDir, target) = process.out.samples[0]
+            assert batchId == 0
+            assert designsPerGpu == 1
+            assert file(target).getName() == "target.cif"
+
+            def generated = []
+            file(samplesDir).eachFileRecurse { f -> if (f.getName().endsWith("_generated.cif")) generated << f }
+            assert generated.size() == 1
+        }
+
+    }
+
+}

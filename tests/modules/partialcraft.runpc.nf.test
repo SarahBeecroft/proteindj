@@ -1,0 +1,144 @@
+nextflow_process {
+
+    name "Test Process RunPC"
+    script "modules/partialcraft.nf"
+    process "RunPC"
+
+    // GPU process - PartialCraft trajectory search (hallucination + relax). No static input
+    // fixture exists for RunPC (only post-generation pc_output/pc_processed fixtures), so each
+    // test uses PrepPC (already covered by its own CPU unit test) in a setup{} block to
+    // generate a real settings/advanced-settings pair inline. batch_size is kept at 1 and
+    // filters are disabled (no_filters.json) to bound runtime and guarantee an accepted design.
+    // Both design modes are covered because they dispatch to different trajectory-generation
+    // code paths in PartialCraft (generate_partial_hallucination_trajectory vs
+    // generate_binder_redesign_trajectory).
+    test("Should generate at least one relaxed binder design PDB and matching CSV for partialcraft_motifscaff") {
+
+        tag "gpu"
+
+        setup {
+            run("PrepPC") {
+                script "modules/partialcraft.nf"
+                process {
+                    """
+                    input[0] = 1
+                    input[1] = 1
+                    input[2] = file(params.input_pdb, checkIfExists: true)
+                    input[3] = file("${projectDir}/lib/bindcraft/settings_advanced/partial_design_4stage_noMPNN.json", checkIfExists: true)
+                    """
+                }
+                params {
+                    design_mode = "partialcraft_motifscaff"
+                    input_pdb = "${projectDir}/lib/examplebinder.pdb"
+                    motifscaff_spec = "A1-30,5-10,A50-88"
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = PrepPC.out
+                input[1] = file("${projectDir}/lib/bindcraft/settings_filters/no_filters.json", checkIfExists: true)
+                input[2] = file("${projectDir}/lib/examplebinder.pdb", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def logFiles = process.out[0]
+            assert logFiles.size() == 1
+            assert file(logFiles[0]).getName() ==~ /partialcraft_\d+\.log/
+
+            // pdbs_csvs is optional - only emitted if at least one design was accepted.
+            def pdbsCsvs = process.out.pdbs_csvs
+            assert pdbsCsvs.size() == 1
+
+            // A path("*.pdb") glob output collapses to a plain String (not a List) when only
+            // one file matches, which is expected here since max_trajectories/batch_size == 1.
+            def rawPdbs = pdbsCsvs[0][0]
+            def outPdbs = rawPdbs instanceof List ? rawPdbs : [rawPdbs]
+            def outCsv = pdbsCsvs[0][1]
+
+            assert outPdbs.size() == 1
+            assert file(outPdbs[0]).getName() ==~ /batch_1_l\d+_s\d+\.pdb/
+            assert file(outCsv).getName() == "batch_1.csv"
+
+            // The kept segments (A1-30, A50-88 = 69 residues) plus a 5-10 residue drawn
+            // insert give a binder length of 74-79; the target is untouched at 115.
+            // PartialCraft's trajectory output always writes target=chain A, binder=chain
+            // B (swapped from the input's binder=A/target=B), per analyse_partialcraft.py.
+            def chainLengths = [:].withDefault { 0 }
+            path(outPdbs[0]).text.readLines().each { line ->
+                if (line.startsWith("ATOM") && line.substring(12, 16).trim() == "CA") {
+                    chainLengths[line.substring(21, 22)] += 1
+                }
+            }
+            assert chainLengths.keySet() == ["A", "B"] as Set
+            assert chainLengths["A"] == 115
+            assert chainLengths["B"] >= 74 && chainLengths["B"] <= 79
+        }
+
+    }
+
+    test("Should generate at least one relaxed binder design PDB and matching CSV for partialcraft_redesign") {
+
+        tag "gpu"
+
+        setup {
+            run("PrepPC") {
+                script "modules/partialcraft.nf"
+                process {
+                    """
+                    input[0] = 1
+                    input[1] = 1
+                    input[2] = file(params.input_pdb, checkIfExists: true)
+                    input[3] = file("${projectDir}/lib/bindcraft/settings_advanced/partial_design_4stage_noMPNN.json", checkIfExists: true)
+                    """
+                }
+                params {
+                    design_mode = "partialcraft_redesign"
+                    input_pdb = "${projectDir}/lib/examplebinder.pdb"
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = PrepPC.out
+                input[1] = file("${projectDir}/lib/bindcraft/settings_filters/no_filters.json", checkIfExists: true)
+                input[2] = file("${projectDir}/lib/examplebinder.pdb", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def pdbsCsvs = process.out.pdbs_csvs
+            assert pdbsCsvs.size() == 1
+
+            def rawPdbs = pdbsCsvs[0][0]
+            def outPdbs = rawPdbs instanceof List ? rawPdbs : [rawPdbs]
+            def outCsv = pdbsCsvs[0][1]
+
+            assert outPdbs.size() == 1
+            // binder_redesign takes its length from the input binder chain unchanged (88).
+            assert file(outPdbs[0]).getName() ==~ /batch_1_l88_s\d+\.pdb/
+            assert file(outCsv).getName() == "batch_1.csv"
+
+            def chains = [] as Set
+            path(outPdbs[0]).text.readLines().each { line ->
+                if (line.startsWith("ATOM")) {
+                    chains << line.substring(21, 22)
+                }
+            }
+            assert chains.size() == 2
+        }
+
+    }
+
+}

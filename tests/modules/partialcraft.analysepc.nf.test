@@ -1,0 +1,115 @@
+nextflow_process {
+
+    name "Test Process AnalysePC"
+    script "modules/partialcraft.nf"
+    process "AnalysePC"
+
+    // Real PartialCraft outputs from two batch_0/batch_1 runs of design_mode
+    // 'partialcraft_motifscaff' with motifscaff_spec 'A1-30,5-10,A50-88' against
+    // lib/examplebinder.pdb (binder=chain A 1-88, target=chain B 89-203 in the input).
+    // RunPC's raw trajectory output swaps chains (target=A, binder=B), which AnalysePC
+    // re-normalises to the fold-design contract (binder=A, target=B after it).
+    //
+    // Both trajectories kept motif 1-30 within MOTIF_RMS_TOL, but motif 50-88 did not
+    // (backbone RMSD 4.94 A / 5.05 A, both > the 2.0 A tolerance) -- confirmed by
+    // partialcraft_analysis.log's "masking anyway" warnings for this exact fixture. Real
+    // values cross-checked against pc_output/batch_0.csv (fold_0 = batch_0_l79_s503688,
+    // Length=79, pLDDT=0.9, Seed=503688, TrajectoryTime="0 hours, 5 minutes, 34 seconds"
+    // -> pc_time=334) and pc_output/batch_1.csv (fold_1 = batch_1_l78_s663181, Length=78,
+    // pLDDT=0.84, Seed=663181, TrajectoryTime="0 hours, 5 minutes, 33 seconds" ->
+    // pc_time=333).
+    test("Should mask both motif segments despite one exceeding the backbone RMSD tolerance") {
+
+        tag "cpu"
+
+        when {
+            params {
+                design_mode = "partialcraft_motifscaff"
+                input_pdb = "${projectDir}/lib/examplebinder.pdb"
+                motifscaff_spec = "A1-30,5-10,A50-88"
+                pc_fix_interface_residues = true
+                fixtures_dir = "${projectDir}/tests/fixtures/tier_b_binder/pc_output"
+            }
+            process {
+                """
+                input[0] = [
+                    file("\${params.fixtures_dir}/batch_0.csv", checkIfExists: true),
+                    file("\${params.fixtures_dir}/batch_0_l79_s503688.pdb", checkIfExists: true),
+                    file("\${params.fixtures_dir}/batch_1.csv", checkIfExists: true),
+                    file("\${params.fixtures_dir}/batch_1_l78_s663181.pdb", checkIfExists: true)
+                ]
+                input[1] = file(params.input_pdb, checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // Tuple emit: a single execution emits ONE item which is itself the tuple
+            // [list_of_pdbs, list_of_jsons].
+            assert process.out.pdbs_jsons[0][0].size() == 2
+            assert process.out.pdbs_jsons[0][1].size() == 2
+
+            def pdbNames = process.out.pdbs_jsons[0][0].collect { file(it).getName() }
+            assert pdbNames.containsAll(["fold_0.pdb", "fold_1.pdb"])
+            def jsonNames = process.out.pdbs_jsons[0][1].collect { file(it).getName() }
+            assert jsonNames.containsAll(["fold_0.json", "fold_1.json"])
+
+            def jsonSlurper = new groovy.json.JsonSlurper()
+            def fold0Path = process.out.pdbs_jsons[0][1].find { file(it).getName() == "fold_0.json" }
+            def fold1Path = process.out.pdbs_jsons[0][1].find { file(it).getName() == "fold_1.json" }
+            def fold0Json = jsonSlurper.parse(file(fold0Path))
+            def fold1Json = jsonSlurper.parse(file(fold1Path))
+
+            assert fold0Json.fold_id == 0
+            assert fold0Json.pc_design_mode == "partial"
+            assert fold0Json.pc_length == 79
+            assert fold0Json.pc_plddt == 0.9
+            assert fold0Json.pc_rmsd_target == 0.17
+            assert fold0Json.pc_seed == 503688
+            assert fold0Json.pc_time == 334
+            // Both motif segments are located and masked, even though motif 50-88's best
+            // backbone RMSD (4.94 A) exceeds MOTIF_RMS_TOL (2.0 A): motifscaff_spec's
+            // sequence is held regardless of how well the backbone was reproduced.
+            assert fold0Json.pc_motif_segments == 2
+            assert fold0Json.pc_motif_residues == 69
+
+            // pc_inpaint_seq is binder-then-target: motif 1-30 (indices 0-29), the 10-residue
+            // rebuilt gap (indices 30-39, l79 - 69 kept = 10), motif 50-88 (indices 40-78),
+            // then the whole 115-residue target (indices 79-193), all held.
+            assert fold0Json.pc_inpaint_seq.size() == 79 + 115
+            assert fold0Json.pc_inpaint_seq[0..29].every { it == true }
+            assert fold0Json.pc_inpaint_seq[30..39].every { it == false }
+            assert fold0Json.pc_inpaint_seq[40..-1].every { it == true }
+
+            assert fold1Json.fold_id == 1
+            assert fold1Json.pc_design_mode == "partial"
+            assert fold1Json.pc_length == 78
+            assert fold1Json.pc_plddt == 0.84
+            assert fold1Json.pc_seed == 663181
+            assert fold1Json.pc_time == 333
+            assert fold1Json.pc_motif_segments == 2
+            assert fold1Json.pc_motif_residues == 69
+
+            // l78 - 69 kept = 9-residue gap (one shorter than fold_0's).
+            assert fold1Json.pc_inpaint_seq.size() == 78 + 115
+            assert fold1Json.pc_inpaint_seq[0..29].every { it == true }
+            assert fold1Json.pc_inpaint_seq[30..38].every { it == false }
+            assert fold1Json.pc_inpaint_seq[39..-1].every { it == true }
+
+            // Fold-design contract: binder renumbered as chain A, target follows as chain B.
+            def fold0PdbPath = process.out.pdbs_jsons[0][0].find { file(it).getName() == "fold_0.pdb" }
+            def chainLengths = [:].withDefault { 0 }
+            path(fold0PdbPath).text.readLines().each { line ->
+                if (line.startsWith("ATOM") && line.substring(12, 16).trim() == "CA") {
+                    chainLengths[line.substring(21, 22)] += 1
+                }
+            }
+            assert chainLengths["A"] == 79
+            assert chainLengths["B"] == 115
+        }
+
+    }
+
+}

@@ -1,0 +1,73 @@
+nextflow_process {
+
+    name "Test Process PrepRFD4"
+    script "modules/rfd4.nf"
+    process "PrepRFD4"
+
+    // PrepRFD4 converts the target PDB into the RFD4 binder.json condition spec and a renumbered
+    // target.cif. Target: benchmarkdata/5o45_pd-l1.pdb (single chain A, residues 17-131 => 115
+    // residues, renumbered 1-115 in target.cif).
+    test("Should generate a binder spec with hotspot conditions and a renumbered target CIF") {
+
+        tag "cpu"
+
+        when {
+            params {
+                design_length = "60-100"
+                hotspot_residues = "A56,A115"
+            }
+            process {
+                """
+                input[0] = file("${projectDir}/benchmarkdata/5o45_pd-l1.pdb", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert file(process.out[0][0][0]).getName() == "binder.json"
+            assert file(process.out[0][0][1]).getName() == "target.cif"
+
+            def spec = new groovy.json.JsonSlurper().parse(file(process.out[0][0][0])).binder
+            assert spec.input == "target.cif"
+            assert spec.contig == "60-100, /0, A1-115"
+            assert spec.conditions.C_SEQ["true"] == [[select: "sel('A')"]]
+            assert spec.conditions.C_HOT["true"]*.select == ["sel('A/*/40')", "sel('A/*/99')"]
+            // No flexible residues: all 115 target backbones are coordinate-conditioned
+            assert spec.conditions.C_CRDGRP["1"].size() == 115
+        }
+
+    }
+
+    // Flexible residues lose their coordinate conditioning (C_CRDGRP); with no hotspots the
+    // C_HOT condition is omitted.
+    test("Should omit flexible residues from the coordinate conditions") {
+
+        tag "cpu"
+
+        when {
+            params {
+                design_length = "70"
+                hotspot_residues = null
+                flexible_residues = "A17-18"
+            }
+            process {
+                """
+                input[0] = file("${projectDir}/benchmarkdata/5o45_pd-l1.pdb", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def spec = new groovy.json.JsonSlurper().parse(file(process.out[0][0][0])).binder
+            assert spec.contig == "70, /0, A1-115"
+            assert !spec.conditions.containsKey("C_HOT")
+            def fixed = spec.conditions.C_CRDGRP["1"]*.select
+            assert fixed.size() == 113
+            assert !fixed.any { it.contains("/1/") || it.contains("/2/") }
+        }
+
+    }
+
+}

@@ -1,0 +1,114 @@
+nextflow_process {
+
+    name "Test Process PrepPC"
+    script "modules/partialcraft.nf"
+    process "PrepPC"
+
+    // PrepPC is a pure-Python inline process that auto-detects/parses protein chains from a
+    // PDB via Bio.PDB, writes a batch_<id>.json PartialCraft settings file, and modifies an
+    // advanced_settings.json file. Unlike PrepBC, it also resolves `positions`/`region_lengths`
+    // from `motifscaff_spec` via PartialCraftEngine.resolveMotifscaffSpec -- read directly off
+    // `params.input_pdb`, not the staged process input, since the script block runs before the
+    // task's work dir is populated.
+    // Fixture: lib/examplebinder.pdb is a 2-chain complex, binder=chain A (1-88), target=chain
+    // B (89-203).
+    test("Should resolve motifscaff_spec into positions/region_lengths for partialcraft_motifscaff") {
+
+        tag "cpu"
+
+        when {
+            params {
+                design_mode = "partialcraft_motifscaff"
+                input_pdb = "${projectDir}/lib/examplebinder.pdb"
+                motifscaff_spec = "A1-30,5-10,A50-88"
+                pc_omit_AAs = "C,M"
+            }
+            process {
+                """
+                input[0] = 1
+                input[1] = 2
+                input[2] = file(params.input_pdb, checkIfExists: true)
+                input[3] = file("${projectDir}/lib/bindcraft/settings_advanced/partial_design_4stage_noMPNN.json", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // Unnamed tuple output: process.out[0] is a List of emissions (one per task
+            // execution), and each emission is itself the 3-element tuple
+            // [batch_json_path, advanced_settings_json_path, batch_id].
+            def batchJsonPath = process.out[0][0][0]
+            def advancedJsonPath = process.out[0][0][1]
+            def outputBatchId = process.out[0][0][2]
+
+            assert outputBatchId == 1
+
+            def batchJson = new groovy.json.JsonSlurper().parse(file(batchJsonPath))
+            assert batchJson.binder_name == "batch_1"
+            assert batchJson.starting_pdb == "examplebinder.pdb"
+            // Binder is always chain A; every other protein chain is the target.
+            assert batchJson.chains == "B"
+            assert batchJson.design_mode == "partial"
+            assert batchJson.binder_chain == "A"
+            assert batchJson.number_of_final_designs == 2
+            assert batchJson.positions == "1-30,50-88"
+            // A1-30,5-10,A50-88: segments [1,30] and [50,88] leave a touching gap of
+            // input length 19 (residues 31-49) replaced by a drawn 5-10 insert, so
+            // region_lengths differs from the input layout and is written out.
+            assert batchJson.region_lengths == [0, "5-10", 0]
+            assert batchJson.mask_rebuilt_region == true
+
+            def advancedJson = new groovy.json.JsonSlurper().parse(file(advancedJsonPath))
+            assert advancedJson.omit_AAs == "C,M"
+            // PartialCraft's own sequence design is always disabled; ProteinDJ's
+            // ProteinMPNN stage handles sequence design downstream.
+            assert advancedJson.enable_mpnn == false
+            assert advancedJson.max_trajectories == 2
+            assert advancedJson.af_params_dir == "/af2params"
+        }
+
+    }
+
+    test("Should omit positions/region_lengths and disable motif masking for partialcraft_redesign") {
+
+        tag "cpu"
+
+        when {
+            params {
+                design_mode = "partialcraft_redesign"
+                input_pdb = "${projectDir}/lib/examplebinder.pdb"
+                pc_omit_AAs = ""
+            }
+            process {
+                """
+                input[0] = 1
+                input[1] = 1
+                input[2] = file(params.input_pdb, checkIfExists: true)
+                input[3] = file("${projectDir}/lib/bindcraft/settings_advanced/partial_design_4stage_noMPNN.json", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def batchJson = new groovy.json.JsonSlurper().parse(file(process.out[0][0][0]))
+            assert batchJson.chains == "B"
+            assert batchJson.design_mode == "binder_redesign"
+            // `positions`/`region_lengths` are only written when truthy; binder_redesign
+            // cannot hold positions fixed, so resolveMotifscaffSpec is never called for it.
+            assert !batchJson.containsKey("positions")
+            assert !batchJson.containsKey("region_lengths")
+            assert batchJson.mask_rebuilt_region == false
+
+            def advancedJson = new groovy.json.JsonSlurper().parse(file(process.out[0][0][1]))
+            assert advancedJson.omit_AAs == ""
+            assert advancedJson.enable_mpnn == false
+            assert advancedJson.max_trajectories == 1
+        }
+
+    }
+
+}
