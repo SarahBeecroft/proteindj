@@ -3,7 +3,7 @@ ARG GPU_BACKEND=cuda
 ARG ROCM_VERSION=7.0.2
 
 FROM nvidia/cuda:12.4.1-base-ubuntu22.04 AS base-cuda
-FROM rocm/dgl:dgl-2.4.0.amd0_rocm7.0.0_ubuntu22.04_py3.10_pytorch_2.7.1 AS base-rocm
+FROM docker.io/rocm/dgl:dgl-2.4.0.amd0_rocm7.0.0_ubuntu22.04_py3.10_pytorch_2.7.1 AS base-rocm
 
 # ---- CUDA: torch 2.4 / DGL 2.4 cu124 wheels ----
 FROM base-cuda AS build-cuda
