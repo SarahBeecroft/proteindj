@@ -56,8 +56,36 @@ RUN mamba env create -y -f /tmp/env.yml && mamba clean -afy
 
 # ---- ROCm environment ----
 FROM common AS build-rocm
+
+# which are only provided by the -dev packages.
+RUN apt-get update --quiet && \
+    apt-get install --no-install-recommends --yes --quiet \
+        build-essential \
+        ca-certificates \
+        procps \
+        python3-pip \
+        rccl-dev \
+        rocsolver-dev \
+        rocblas-dev \
+        rocsparse-dev \
+        rocfft-dev \
+        miopen-hip-dev \
+        hipfft-dev \
+        hipsparse-dev \
+        hipsolver-dev \
+        hiprand-dev \
+        hipblas-dev \
+        hipblaslt-dev \
+        libdw1t64 \
+        hipcub && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 COPY envs/partialcraft-rocm.yml /tmp/env.yml
 RUN mamba env create -y -f /tmp/env.yml && mamba clean -afy
+ENV UV_NO_CACHE=1 \
+    UV_LINK_MODE=copy
+RUN "${CONDA_PREFIX}/bin/python" -m pip install uv
+COPY envs/partialcraft-rocm-pip.txt /tmp/requirements.txt
+RUN uv pip install --python "${CONDA_PREFIX}/bin/python" -r /tmp/requirements.txt
 ENV JAX_PLATFORMS=rocm,cpu \
     OPENMM_PLATFORM_ORDER=HIP,OpenCL,CPU \
     OPENMM_DEFAULT_PLATFORM=HIP \
@@ -82,7 +110,7 @@ RUN git clone --filter=blob:none https://github.com/HardyLaboratory/PartialCraft
     { git -C /tmp/nudgempnn checkout --detach "origin/${NUDGEMPNN_REV}" 2>/dev/null || \
       git -C /tmp/nudgempnn checkout --detach "${NUDGEMPNN_REV}"; } && \
     git -C /tmp/nudgempnn rev-parse HEAD > /opt/NudgeMPNN.rev && \
-    pip install --no-deps /tmp/nudgempnn && \
+    uv pip install --no-deps /tmp/nudgempnn && \
     rm -rf /tmp/nudgempnn
 
 RUN chmod +x /opt/BindCraft/functions/DAlphaBall.gcc \
