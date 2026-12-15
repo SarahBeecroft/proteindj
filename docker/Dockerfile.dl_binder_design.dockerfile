@@ -2,7 +2,7 @@ ARG GPU_BACKEND=cuda
 ARG ROCM_VERSION=6.2.4
 
 FROM nvidia/cuda:12.9.1-base-ubuntu22.04 AS base-cuda
-FROM rocm/dev-ubuntu-24.04:${ROCM_VERSION} AS base-rocm
+FROM docker.io/rocm/dev-ubuntu-24.04:${ROCM_VERSION} AS base-rocm
 
 # ---- CUDA: jax 0.4.38 and torch as shipped in the v3.0 image ----
 FROM base-cuda AS build-cuda
@@ -61,6 +61,8 @@ ENV PIP_NO_CACHE_DIR=1 \
     AMD_COMGR_CACHE_DIR=/tmp/amd_comgr_cache \
     PATH=/opt/venv/bin:/opt/rocm/bin:${PATH}
 
+# The jax ROCm plugin dlopen()s unversioned sonames (libMIOpen.so, librocblas.so, ...),
+# which are only provided by the -dev packages.
 RUN apt-get update --quiet && \
     apt-get install --no-install-recommends --yes --quiet \
         build-essential \
@@ -68,7 +70,19 @@ RUN apt-get update --quiet && \
         git \
         procps \
         python3-pip \
-        wget && \
+        rccl-dev \
+        rocsolver-dev \
+        rocblas-dev \
+        rocsparse-dev \
+        rocfft-dev \
+        miopen-hip-dev \
+        hipfft-dev \
+        hipsparse-dev \
+        hipsolver-dev \
+        hiprand-dev \
+        hipblas-dev \
+        hipblaslt-dev \
+        hipcub && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN pip install uv && uv venv --python /usr/bin/python3.12 /opt/venv
@@ -83,8 +97,8 @@ RUN uv pip install \
         mock==5.2.0 \
         'numpy<2.0' \
         'openmm[hip6]' \
-        pdbfixer \
-        pyfaspr \
+        pdbfixer==1.12.0 \
+        pyfaspr==0.3.1 \
         tensorflow-cpu==2.20.0
 
 RUN uv pip install --index-url "https://download.pytorch.org/whl/${TORCH_ROCM_INDEX}" \
@@ -98,14 +112,18 @@ RUN uv pip install \
         https://github.com/ROCm/jax/releases/download/rocm-jax-v0.4.34/jax_rocm60_plugin-0.4.34-cp312-cp312-manylinux_2_28_x86_64.whl \
         https://github.com/ROCm/jax/archive/refs/tags/rocm-jax-v0.4.34.tar.gz
 
+RUN python3 -c "import ctypes; [ctypes.CDLL(l) for l in ('libamdhip64.so', 'libMIOpen.so', 'librocblas.so', 'libhipblas.so', 'libhipblaslt.so', 'libhipfft.so', 'libhipsparse.so', 'librocsolver.so', 'libhipsolver.so', 'librccl.so')]"
+
 FROM build-${GPU_BACKEND} AS final
 ARG GPU_BACKEND
 ENV PROTEINDJ_TOOL=dl_binder_design \
     PROTEINDJ_GPU_BACKEND=${GPU_BACKEND} \
     PYTHONPATH=/dl_binder_design
 
-RUN git clone https://github.com/HardyLaboratory/dl_binder_design.git /dl_binder_design && \
-    git -C /dl_binder_design checkout 8a7f848 && \
+#RUN git clone https://github.com/HardyLaboratory/dl_binder_design.git /dl_binder_design && \
+#    git -C /dl_binder_design checkout xxxxx && \
+#    git clone https://github.com/dauparas/ProteinMPNN.git /dl_binder_design/ProteinMPNN
+RUN git clone https://github.com/SarahBeecroft/dl_binder_design.git /dl_binder_design && \
     git clone https://github.com/dauparas/ProteinMPNN.git /dl_binder_design/ProteinMPNN
 
 WORKDIR /dl_binder_design
