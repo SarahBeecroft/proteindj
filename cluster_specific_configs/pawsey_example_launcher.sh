@@ -1,17 +1,17 @@
 #!/bin/bash -l
 #SBATCH --job-name=proteindj
-#SBATCH --time=8:00:00
+#SBATCH --time=24:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=230GB
+#SBATCH --mem=96GB
 #SBATCH --account=pawsey0000
 #SBATCH --partition=work
 
 
 # Load singularity module.
-module load singularity/3.11.4-nompi
-module load nextflow/25.04.6
+module load singularity/4.3.5-nompi
+module load nextflow/25.10.4
 
 export NXF_SINGULARITY_CACHEDIR=$MYSCRATCH/containers/
 export SINGULARITY_CACHEDIR=$MYSCRATCH/containers/
