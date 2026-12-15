@@ -155,6 +155,7 @@ process RunPC {
 
     script:
     """
+    set -o pipefail
     mkdir -p "\$PWD/tmp"
     export XDG_CACHE_HOME="\$PWD/tmp"
     export MPLCONFIGDIR="\$PWD/tmp"
