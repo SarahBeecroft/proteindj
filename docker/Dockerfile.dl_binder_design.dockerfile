@@ -120,10 +120,8 @@ ENV PROTEINDJ_TOOL=dl_binder_design \
     PROTEINDJ_GPU_BACKEND=${GPU_BACKEND} \
     PYTHONPATH=/dl_binder_design
 
-#RUN git clone https://github.com/HardyLaboratory/dl_binder_design.git /dl_binder_design && \
-#    git -C /dl_binder_design checkout xxxxx && \
-#    git clone https://github.com/dauparas/ProteinMPNN.git /dl_binder_design/ProteinMPNN
-RUN git clone https://github.com/SarahBeecroft/dl_binder_design.git /dl_binder_design && \
+RUN git clone https://github.com/HardyLaboratory/dl_binder_design.git /dl_binder_design && \
+    git -C /dl_binder_design checkout f85a865 && \
     git clone https://github.com/dauparas/ProteinMPNN.git /dl_binder_design/ProteinMPNN
 
 WORKDIR /dl_binder_design
